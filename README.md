@@ -72,6 +72,14 @@ The workspace must allow every Škoda connection that should be included.
 
 When the upstream PRs are released, switch the automation to the built-in `umbracoAutomate.getConnections` action and the step's connection binding, then remove `GetConnectionsAction`, the picker, `ConnectionBindingResolver` and the **Connection** setting.
 
+### uSync
+
+[uSync](https://docs.jumoo.co.uk/usync/) (`uSync` 17.x) keeps the Umbraco schema (document types, data types, templates, etc.) in source control under `src/Fleet.Web.UI/uSync/`. Commit that folder.
+
+- **Exporting:** saving a document type or other setting in the backoffice writes it to disk (`ExportOnSave: Settings` in `appsettings.json`). Content, media and members are **not** exported on save. Vehicle content is refreshed every 15 minutes by an automation and would otherwise flood the history with changes.
+- **Fresh clone:** the first run after the unattended install imports the uSync folder (`ImportOnFirstBoot` in `appsettings.Development.json`), so a new database gets the full schema.
+- **After pulling schema changes** made by others: run an import from the backoffice (Settings → uSync → Import), or restart with an empty database.
+
 ### ModelsBuilder
 
 - Mode: `SourceCodeManual`. Generate models from the backoffice (Settings → Models Builder → Generate models) after changing document types, then rebuild.

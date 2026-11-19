@@ -21,6 +21,7 @@
     <PackageVersion Include="Umbraco.Cms.Persistence.EFCore" Version="17.8.2" />
     <PackageVersion Include="Umbraco.Automate" Version="17.6.0" />
     <PackageVersion Include="Umbraco.Automate.Core" Version="17.6.0" />
+    <PackageVersion Include="uSync" Version="17.6.2" />
     <PackageVersion Include="Microsoft.ICU.ICU4C.Runtime" Version="$(UmbracoAppLocalIcuVersion)" />
   </ItemGroup>
   <ItemGroup>
