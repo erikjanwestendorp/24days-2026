@@ -483,3 +483,11 @@ umbraco-package-schema.json
 
 # Media files
 /wwwroot/media/
+
+# uSync: only settings are synchronised (see README). Safety net in case a content
+# handler is ever re-enabled: never commit content, media, blueprints, domains or webhooks.
+/uSync/*/Content/
+/uSync/*/Media/
+/uSync/*/Blueprints/
+/uSync/*/Domains/
+/uSync/*/Webhooks/
