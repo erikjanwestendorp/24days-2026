@@ -1,4 +1,6 @@
-﻿using Umbraco.Automate.Core.Actions;
+﻿using Fleet.Automations.Connections;
+using Umbraco.Automate.Core.Actions;
+using Umbraco.Automate.Core.Connections;
 using Fleet.Automations.Skoda.Client;
 using Fleet.Automations.Skoda.Connections;
 
@@ -10,11 +12,20 @@ namespace Fleet.Automations.Skoda.Actions;
     Group = "Skoda",
     Icon = "icon-skoda",
     ConnectionTypeAlias = SkodaConstants.ConnectionTypeAlias)]
-public class GetVehicleStatusAction(ActionInfrastructure infrastructure, ISkodaClient client) : ActionBase<GetVehicleStatusSettings, GetVehicleStatusOutput>(infrastructure)
+public class GetVehicleStatusAction(ActionInfrastructure infrastructure, ISkodaClient client, IConnectionService connectionService) : ActionBase<GetVehicleStatusSettings, GetVehicleStatusOutput>(infrastructure)
 {
     public override async Task<ActionResult> ExecuteAsync(ActionContext context, CancellationToken cancellationToken)
     {
-        var connection = context.Connection ?? throw new InvalidOperationException("A Škoda connection is required.");
+        // Fleet addition: a bound Connection setting takes precedence over the step's connection.
+        var actionSettings = context.GetSettings<GetVehicleStatusSettings>();
+        var connection = string.IsNullOrWhiteSpace(actionSettings.Connection)
+            ? context.Connection ?? throw new InvalidOperationException("A Škoda connection is required.")
+            : await ConnectionBindingResolver.ResolveAsync(
+                connectionService,
+                actionSettings.Connection,
+                SkodaConstants.ConnectionTypeAlias,
+                context.ExecutionContext,
+                cancellationToken);
         var settings = connection.GetSettings<SkodaConnectionSettings>();
 
         var response = await client.GetVehicleAsync(settings.ApiKey, settings.Vin, cancellationToken);
