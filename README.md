@@ -11,6 +11,7 @@ Umbraco 17 customer project (.NET 10).
 | `src/Fleet.Web.Backoffice` | Backoffice extensions |
 | `src/Fleet.Core` | Shared domain logic and services |
 | `src/Fleet.Data` | ModelsBuilder models (`ContentTypes/`) |
+| `src/Fleet.Automations` | Umbraco Automate extensions (connection types, actions) |
 | `tests/Fleet.Tests` | NUnit tests |
 
 Package versions are managed centrally in `Directory.Packages.props`; shared MSBuild settings live in `Directory.Build.props`.
@@ -40,6 +41,17 @@ On the first run Umbraco installs unattended on a local SQLite database (`src/Fl
 - Locally it uses its own SQLite database (`umbracoAutomateDbDSN` in `appsettings.Development.json` → `umbraco/Data/UmbracoAutomate.sqlite.db`, ignored by git). The first run applies its migrations.
 - Other environments need either a dedicated `umbracoAutomateDbDSN` connection string, or `Umbraco:Automate:UseNamedConnectionString` set to `umbracoDbDSN` to share the CMS database (required on Umbraco Cloud).
 - If the **Automation** section is missing in the backoffice, enable it for the user group under Users → User Groups → Sections.
+
+#### Škoda integration (`src/Fleet.Automations/Skoda`)
+
+Taken from the community project [Umbraco.Community.Automate](https://github.com/umbraco-community/Umbraco.Community.Automate/tree/main/Skoda) (commit `d87f609`) until that package is published on NuGet. Only a subset is included for this demo:
+
+- **Connection type** `Škoda` (`community.skoda`): API key and VIN from the MyŠkoda app.
+- **Action** `Get Vehicle Status` (`community.automate.skoda.getVehicleStatus`), with its settings and output.
+- The API client, trimmed to `GetVehicleAsync`, plus the response models, options and composer.
+- The `icon-skoda` backoffice icon, served from `/App_Plugins/FleetAutomations`.
+
+The aliases match the community package, so once it is published this folder can be removed in favour of the NuGet package without breaking existing connections and automations. The API base URL can be overridden with `Umbraco:Community:Automate:Skoda:BaseUrl`.
 
 ### ModelsBuilder
 

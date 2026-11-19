@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Fleet.Automations/Fleet.Automations.csproj" />
     <Project Path="src/Fleet.Core/Fleet.Core.csproj" />
     <Project Path="src/Fleet.Data/Fleet.Data.csproj" />
     <Project Path="src/Fleet.Web.Backoffice/Fleet.Web.Backoffice.csproj" />

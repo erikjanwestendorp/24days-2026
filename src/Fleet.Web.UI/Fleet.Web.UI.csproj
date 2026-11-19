@@ -47,6 +47,7 @@
     <ProjectReference Include="..\Fleet.Web.Backoffice\Fleet.Web.Backoffice.csproj" />
     <ProjectReference Include="..\Fleet.Core\Fleet.Core.csproj" />
     <ProjectReference Include="..\Fleet.Data\Fleet.Data.csproj" />
+    <ProjectReference Include="..\Fleet.Automations\Fleet.Automations.csproj" />
   </ItemGroup>
 
 
