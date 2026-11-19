@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <PackageReference Include="Umbraco.Cms" />
+    <PackageReference Include="Umbraco.Automate" />
   </ItemGroup>
 
   <PropertyGroup>

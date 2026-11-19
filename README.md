@@ -33,6 +33,14 @@ On the first run Umbraco installs unattended on a local SQLite database (`src/Fl
 
 > These are **local development credentials only**, intended solely for local development against a SQLite database. They may only appear in `src/Fleet.Web.UI/appsettings.Development.json` and this README. Never use them in `appsettings.json`, other appsettings files, pipelines or any shared environment.
 
+### Umbraco Automate
+
+[Umbraco Automate](https://docs.umbraco.com/umbraco-automate) (`Umbraco.Automate` 17.x) is installed in `Fleet.Web.UI`. It registers itself automatically; no code changes are needed.
+
+- Locally it uses its own SQLite database (`umbracoAutomateDbDSN` in `appsettings.Development.json` → `umbraco/Data/UmbracoAutomate.sqlite.db`, ignored by git). The first run applies its migrations.
+- Other environments need either a dedicated `umbracoAutomateDbDSN` connection string, or `Umbraco:Automate:UseNamedConnectionString` set to `umbracoDbDSN` to share the CMS database (required on Umbraco Cloud).
+- If the **Automation** section is missing in the backoffice, enable it for the user group under Users → User Groups → Sections.
+
 ### ModelsBuilder
 
 - Mode: `SourceCodeManual`. Generate models from the backoffice (Settings → Models Builder → Generate models) after changing document types, then rebuild.

@@ -13,6 +13,7 @@
     <PackageVersion Include="Umbraco.Cms" Version="17.8.2" />
     <PackageVersion Include="Umbraco.Cms.Core" Version="17.8.2" />
     <PackageVersion Include="Umbraco.Cms.Infrastructure" Version="17.8.2" />
+    <PackageVersion Include="Umbraco.Automate" Version="17.6.0" />
     <PackageVersion Include="Microsoft.ICU.ICU4C.Runtime" Version="$(UmbracoAppLocalIcuVersion)" />
   </ItemGroup>
   <ItemGroup>
