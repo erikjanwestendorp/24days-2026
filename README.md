@@ -53,6 +53,25 @@ Taken from the community project [Umbraco.Community.Automate](https://github.com
 
 The aliases match the community package, so once it is published this folder can be removed in favour of the NuGet package without breaking existing connections and automations. The API base URL can be overridden with `Umbraco:Community:Automate:Skoda:BaseUrl`.
 
+#### Status of multiple vehicles in one run (temporary)
+
+Automate 17.6.0 runs a step against a single connection. Until [umbraco/Umbraco.Automate#599](https://github.com/umbraco/Umbraco.Automate/pull/599) (connection bindings on steps) and [#600](https://github.com/umbraco/Umbraco.Automate/pull/600) (Get Connections action) are released, this project contains a workaround:
+
+| Upstream PR | Workaround in `src/Fleet.Automations` |
+|---|---|
+| #600 Get Connections | `Actions/GetConnectionsAction` (`community.automate.getConnections`) plus the `Community.Automate.ConnectionTypePicker` property editor in `wwwroot/PropertyEditors`. |
+| #599 Connection binding on a step | `Connections/ConnectionBindingResolver` and an optional, bindable **Connection** setting on Get Vehicle Status. It applies the same checks as the PR: the value must be a connection ID that is allowed in the workspace, exists and is a Škoda connection; otherwise the step fails without retrying. |
+
+Build the automation like this:
+
+1. **Get Connections**, connection type `Škoda`. Its `notFound` outcome fires when the workspace has no Škoda connections.
+2. **For Each** over `${ steps.<get-connections-alias>.connections }`.
+3. Inside the loop, **Get Vehicle Status** with **Connection** bound to `${ loop.item.id }`. Leave the step's own connection empty; the bound setting takes precedence over it.
+
+The workspace must allow every Škoda connection that should be included.
+
+When the upstream PRs are released, switch the automation to the built-in `umbracoAutomate.getConnections` action and the step's connection binding, then remove `GetConnectionsAction`, the picker, `ConnectionBindingResolver` and the **Connection** setting.
+
 ### ModelsBuilder
 
 - Mode: `SourceCodeManual`. Generate models from the backoffice (Settings → Models Builder → Generate models) after changing document types, then rebuild.
