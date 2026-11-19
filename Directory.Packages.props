@@ -1,6 +1,9 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Also apply the versions below to transitive dependencies, so packages that accept a Umbraco version range
+         (e.g. Umbraco.Automate.Core: Umbraco.Cms.Core [17.6.0, 18)) resolve to the same Umbraco version as the site. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <!--
       Default must match UmbracoAppLocalIcuVersion in src/Fleet.Web.UI/Fleet.Web.UI.csproj. Defined here too because this file
       is imported before the main project's own PropertyGroup runs, so under CPM the PackageVersion below needs
@@ -13,7 +16,11 @@
     <PackageVersion Include="Umbraco.Cms" Version="17.8.2" />
     <PackageVersion Include="Umbraco.Cms.Core" Version="17.8.2" />
     <PackageVersion Include="Umbraco.Cms.Infrastructure" Version="17.8.2" />
+    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="17.8.2" />
+    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="17.8.2" />
+    <PackageVersion Include="Umbraco.Cms.Persistence.EFCore" Version="17.8.2" />
     <PackageVersion Include="Umbraco.Automate" Version="17.6.0" />
+    <PackageVersion Include="Umbraco.Automate.Core" Version="17.6.0" />
     <PackageVersion Include="Microsoft.ICU.ICU4C.Runtime" Version="$(UmbracoAppLocalIcuVersion)" />
   </ItemGroup>
   <ItemGroup>

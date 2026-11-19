@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/umbraco-package.json",
+  "name": "Fleet Automations",
+  "extensions": [
+    {
+      "type": "icons",
+      "alias": "Fleet.Automations.Icons",
+      "name": "Fleet Automations Icons",
+      "js": "/App_Plugins/FleetAutomations/Icons/icons.js"
+    }
+  ]
+}
