@@ -74,10 +74,21 @@ When the upstream PRs are released, switch the automation to the built-in `umbra
 
 ### uSync
 
-[uSync](https://docs.jumoo.co.uk/usync/) (`uSync` 17.x) keeps the Umbraco schema (document types, data types, templates, etc.) in source control under `src/Fleet.Web.UI/uSync/`. Commit that folder.
+[uSync](https://github.com/KevinJump/uSync) (`uSync` 17.x) keeps the Umbraco schema in source control under `src/Fleet.Web.UI/uSync/`. Commit that folder.
 
-- **Exporting:** saving a document type or other setting in the backoffice writes it to disk (`ExportOnSave: Settings` in `appsettings.json`). Content, media and members are **not** exported on save. Vehicle content is refreshed every 15 minutes by an automation and would otherwise flood the history with changes.
+**Only settings are synchronised, never content.** Vehicle nodes hold vehicle data and locations, and this repository may become public. The restrictions live in `appsettings.json`, so they apply in every environment:
+
+| Setting | Effect |
+|---|---|
+| `Sets:Default:DisabledHandlers`: `ContentHandler`, `ContentTemplateHandler`, `MediaHandler`, `DomainHandler`, `WebhookHandler` | These handlers are switched off for **every** operation: save, dashboard export/import and startup. Webhooks are excluded too, because their headers can contain secrets. |
+| `Settings:ExportOnSave` / `UIEnabledGroups`: `Settings` | Saving and the uSync dashboard only work on the Settings group. |
+| `Sets:Default:Handlers:{DictionaryHandler,RelationTypeHandler}:Group`: `Settings` | Dictionary items and relation types belong to uSync's Content group by default. They are moved to Settings because they are schema, not content. |
+
+What is synchronised: document types, data types, media types, member types, templates, languages, dictionary items and relation types. Uninstalled add-ons such as uSync.Complete (members and users) are not involved.
+
+- **Exporting:** saving one of these items in the backoffice writes it to disk.
 - **Fresh clone:** the first run after the unattended install imports the uSync folder (`ImportOnFirstBoot` in `appsettings.Development.json`), so a new database gets the full schema.
+- **Existing local database:** the first-boot import does not run. Do a one-off **Settings → uSync → Export** to write the current schema.
 - **After pulling schema changes** made by others: run an import from the backoffice (Settings → uSync → Import), or restart with an empty database.
 
 ### ModelsBuilder
