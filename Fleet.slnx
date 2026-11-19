@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Fleet.Core/Fleet.Core.csproj" />
+    <Project Path="src/Fleet.Data/Fleet.Data.csproj" />
+    <Project Path="src/Fleet.Web.Backoffice/Fleet.Web.Backoffice.csproj" />
+    <Project Path="src/Fleet.Web.UI/Fleet.Web.UI.csproj" DefaultStartup="true" />
+    <Project Path="src/Fleet.Web.Website/Fleet.Web.Website.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Fleet.Tests/Fleet.Tests.csproj" />
+  </Folder>
+</Solution>

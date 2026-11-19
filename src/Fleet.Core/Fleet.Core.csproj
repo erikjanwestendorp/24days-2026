@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Fleet.Data\Fleet.Data.csproj" />
+  </ItemGroup>
+</Project>
