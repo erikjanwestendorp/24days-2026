@@ -1,12 +1,16 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <PropertyGroup>
-    <!-- Serves wwwroot (backoffice icons) at /App_Plugins/FleetAutomations. -->
+    <!-- Serves wwwroot (backoffice icons and property editor UIs) at /App_Plugins/FleetAutomations. -->
     <StaticWebAssetBasePath>App_Plugins/FleetAutomations</StaticWebAssetBasePath>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Umbraco.Automate.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fleet.Tests" />
   </ItemGroup>
 
 </Project>

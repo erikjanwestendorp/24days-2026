@@ -7,6 +7,17 @@
       "alias": "Fleet.Automations.Icons",
       "name": "Fleet Automations Icons",
       "js": "/App_Plugins/FleetAutomations/Icons/icons.js"
+    },
+    {
+      "type": "propertyEditorUi",
+      "alias": "Community.Automate.ConnectionTypePicker",
+      "name": "Community Automate Connection Type Picker",
+      "element": "/App_Plugins/FleetAutomations/PropertyEditors/connection-type-picker.element.js",
+      "meta": {
+        "label": "Connection Type Picker",
+        "icon": "icon-link",
+        "group": "Automate"
+      }
     }
   ]
 }
