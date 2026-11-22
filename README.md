@@ -99,6 +99,29 @@ The settings are brand-neutral text fields, so a status action of any brand can 
 | Charging state, Charge type, Charge power (kW), Time to fully charged (min) | `….chargingState`, `….chargeType`, `….chargePowerInKw`, `….remainingTimeToFullyChargedInMinutes` |
 | Latitude, Longitude, Address | `….latitude`, `….longitude`, `….formattedAddress` |
 
+#### Fleet status automation (`docs/automations`)
+
+[`docs/automations/fleet-status.automate.json`](docs/automations/fleet-status.automate.json) is a ready-made automation in Automate's export format. Every 15 minutes it updates a Vehicle node for every Škoda connection in the workspace:
+
+```
+Scheduled (*/15 * * * *) → Get Connections (Škoda) ─┬─ success → For Each vehicle ─┬─ body → Get Vehicle Status → Save Vehicle Snapshot
+                                                    │                              └─ done → Log Message (Information)
+                                                    └─ notFound → Log Message (Warning)
+```
+
+- **Get Vehicle Status** retries twice, one minute apart; **Save Vehicle Snapshot** retries twice, 30 seconds apart. A step that still fails stops the run, so the remaining vehicles wait for the next run. Validation errors, such as a missing Fleet node, stop the run straight away without retrying.
+- **Timing** is *Flexible*: Automate starts each automation with its own fixed offset of up to 5 minutes (`MaxJitter`), so automations sharing a schedule do not all start at the same moment. The interval stays 15 minutes.
+- The export holds no connections, credentials or content IDs. Get Vehicle Status takes its connection from the loop, and the **Fleet node** is left empty, because content IDs differ per environment.
+
+To import it:
+
+1. Make sure the workspace allows the Škoda connections (see [Status of multiple vehicles in one run](#status-of-multiple-vehicles-in-one-run-temporary)). Its service account needs the Create, Update and Publish permissions on the Fleet node.
+2. In the **Automation** section, open the workspace's actions menu (**…**) and choose **Import**. Select the JSON file. The automation is created as a **draft**, with the ID from the file.
+3. Open the **Save Vehicle Snapshot** step and pick the Fleet page as **Fleet node**.
+4. Optionally start a manual run to check it, then **publish** the automation. Only a published automation runs on its schedule.
+
+To change the automation, edit it in the backoffice and export it again with **Export**. Import it in another environment as described above. To overwrite an existing automation from the file, use the Management API (`PUT /umbraco/automate/management/api/v1/automations/{id}/import`); the backoffice import only creates new automations. Either way, the Fleet node needs to be set again after an import from the repository.
+
 ### uSync
 
 [uSync](https://github.com/KevinJump/uSync) (`uSync` 17.x) keeps the Umbraco schema in source control under `src/Fleet.Web.UI/uSync/`. Commit that folder.
