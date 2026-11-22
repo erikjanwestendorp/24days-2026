@@ -1,0 +1,209 @@
+{
+  "automation": {
+    "alias": "fleet-status",
+    "canvasState": "{\"viewport\":{\"x\":120,\"y\":120,\"zoom\":0.75},\"triggerPosition\":{\"x\":0,\"y\":0}}",
+    "connections": [
+      {
+        "filter": null,
+        "outcome": null,
+        "sourceHandle": null,
+        "sourceStepId": "00000000-0000-0000-0000-000000000000",
+        "targetHandle": null,
+        "targetStepId": "6d618d36-bc70-4693-a260-6fd614e69714"
+      },
+      {
+        "filter": null,
+        "outcome": "success",
+        "sourceHandle": "success",
+        "sourceStepId": "6d618d36-bc70-4693-a260-6fd614e69714",
+        "targetHandle": null,
+        "targetStepId": "a864e2f9-4768-4779-9306-58ad8b1925d1"
+      },
+      {
+        "filter": null,
+        "outcome": "notFound",
+        "sourceHandle": "notFound",
+        "sourceStepId": "6d618d36-bc70-4693-a260-6fd614e69714",
+        "targetHandle": null,
+        "targetStepId": "00a3863e-1040-4053-b469-8741747443c3"
+      },
+      {
+        "filter": null,
+        "outcome": "body",
+        "sourceHandle": "body",
+        "sourceStepId": "a864e2f9-4768-4779-9306-58ad8b1925d1",
+        "targetHandle": null,
+        "targetStepId": "b4daf948-bf9b-491d-9313-fb921b6dd3b6"
+      },
+      {
+        "filter": null,
+        "outcome": null,
+        "sourceHandle": null,
+        "sourceStepId": "b4daf948-bf9b-491d-9313-fb921b6dd3b6",
+        "targetHandle": null,
+        "targetStepId": "8865d720-14a8-4354-b8f0-e0a348865ea6"
+      },
+      {
+        "filter": null,
+        "outcome": "done",
+        "sourceHandle": "done",
+        "sourceStepId": "a864e2f9-4768-4779-9306-58ad8b1925d1",
+        "targetHandle": null,
+        "targetStepId": "624da350-e75c-4c0d-9a9f-c2470bfb032f"
+      }
+    ],
+    "description": "Every 15 minutes: fetches the status of every Škoda connection in the workspace and stores it as a Vehicle node under the Fleet page.",
+    "id": "b0dc30c2-aa99-4e0e-b40a-b17ed60eba46",
+    "name": "Fleet status",
+    "notificationSettings": null,
+    "steps": [
+      {
+        "actionAlias": "community.automate.getConnections",
+        "alias": "getConnections",
+        "connectionAlias": null,
+        "errorBehavior": "Terminate",
+        "id": "6d618d36-bc70-4693-a260-6fd614e69714",
+        "inputMappings": {},
+        "maxRetries": null,
+        "name": "Get Connections",
+        "position": {
+          "x": 320,
+          "y": 0
+        },
+        "retryInterval": null,
+        "settings": {
+          "connectionType": "community.skoda"
+        }
+      },
+      {
+        "actionAlias": "umbracoAutomate.logMessage",
+        "alias": "logNoConnections",
+        "connectionAlias": null,
+        "errorBehavior": "Terminate",
+        "id": "00a3863e-1040-4053-b469-8741747443c3",
+        "inputMappings": {},
+        "maxRetries": null,
+        "name": "No Škoda connections",
+        "position": {
+          "x": 320,
+          "y": 240
+        },
+        "retryInterval": null,
+        "settings": {
+          "message": "Fleet status: the workspace has no Škoda connections, so no vehicles were updated.",
+          "logLevel": [
+            "Warning"
+          ]
+        }
+      },
+      {
+        "actionAlias": "umbracoAutomate.forEach",
+        "alias": "forEachVehicle",
+        "connectionAlias": null,
+        "errorBehavior": "Terminate",
+        "id": "a864e2f9-4768-4779-9306-58ad8b1925d1",
+        "inputMappings": {},
+        "maxRetries": null,
+        "name": "For Each vehicle",
+        "position": {
+          "x": 680,
+          "y": 0
+        },
+        "retryInterval": null,
+        "settings": {
+          "collection": "${ steps.getConnections.connections }",
+          "runParallel": false
+        }
+      },
+      {
+        "actionAlias": "community.automate.skoda.getVehicleStatus",
+        "alias": "getVehicleStatus",
+        "connectionAlias": null,
+        "errorBehavior": "Retry",
+        "id": "b4daf948-bf9b-491d-9313-fb921b6dd3b6",
+        "inputMappings": {},
+        "maxRetries": 2,
+        "name": "Get Vehicle Status",
+        "position": {
+          "x": 680,
+          "y": 220
+        },
+        "retryInterval": "00:01:00",
+        "settings": {
+          "connection": "${ loop.item.id }"
+        }
+      },
+      {
+        "actionAlias": "community.automate.fleet.saveVehicleSnapshot",
+        "alias": "saveVehicleSnapshot",
+        "connectionAlias": null,
+        "errorBehavior": "Retry",
+        "id": "8865d720-14a8-4354-b8f0-e0a348865ea6",
+        "inputMappings": {},
+        "maxRetries": 2,
+        "name": "Save Vehicle Snapshot",
+        "position": {
+          "x": 680,
+          "y": 440
+        },
+        "retryInterval": "00:00:30",
+        "settings": {
+          "fleetNode": null,
+          "publish": true,
+          "vin": "${ steps.getVehicleStatus.vin }",
+          "name": "${ steps.getVehicleStatus.name }",
+          "licensePlate": "${ steps.getVehicleStatus.licensePlate }",
+          "brand": "Škoda",
+          "connectionTypeAlias": "community.skoda",
+          "mileageInKm": "${ steps.getVehicleStatus.mileageInKm }",
+          "vehicleImageUrl": "${ steps.getVehicleStatus.vehicleImageUrl }",
+          "carCapturedTimestamp": "${ steps.getVehicleStatus.carCapturedTimestamp }",
+          "stateOfChargeInPercent": "${ steps.getVehicleStatus.stateOfChargeInPercent }",
+          "remainingRangeInMeters": "${ steps.getVehicleStatus.remainingCruisingRangeInMeters }",
+          "chargingState": "${ steps.getVehicleStatus.chargingState }",
+          "chargeType": "${ steps.getVehicleStatus.chargeType }",
+          "chargePowerInKw": "${ steps.getVehicleStatus.chargePowerInKw }",
+          "remainingTimeToFullyChargedInMinutes": "${ steps.getVehicleStatus.remainingTimeToFullyChargedInMinutes }",
+          "latitude": "${ steps.getVehicleStatus.latitude }",
+          "longitude": "${ steps.getVehicleStatus.longitude }",
+          "formattedAddress": "${ steps.getVehicleStatus.formattedAddress }"
+        }
+      },
+      {
+        "actionAlias": "umbracoAutomate.logMessage",
+        "alias": "logDone",
+        "connectionAlias": null,
+        "errorBehavior": "Terminate",
+        "id": "624da350-e75c-4c0d-9a9f-c2470bfb032f",
+        "inputMappings": {},
+        "maxRetries": null,
+        "name": "Done",
+        "position": {
+          "x": 1040,
+          "y": 0
+        },
+        "retryInterval": null,
+        "settings": {
+          "message": "Fleet status: processed ${ steps.getConnections.count } Škoda connection(s).",
+          "logLevel": [
+            "Information"
+          ]
+        }
+      }
+    ],
+    "trigger": {
+      "settings": {
+        "cronExpression": "*/15 * * * *",
+        "timing": "Flexible"
+      },
+      "triggerAlias": "umbracoAutomate.scheduled"
+    }
+  },
+  "connectionReferences": [],
+  "exportedAt": "2026-11-22T14:23:45.516Z",
+  "exportedFrom": {
+    "product": "Umbraco.Automate",
+    "version": "17.6.0+185bd61"
+  },
+  "formatVersion": "1.0"
+}
