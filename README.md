@@ -75,6 +75,30 @@ The workspace must allow every Škoda connection that should be included.
 
 When the upstream PRs are released, switch the automation to the built-in `umbracoAutomate.getConnections` action and the step's connection binding, then remove `GetConnectionsAction`, the picker, `ConnectionBindingResolver` and the **Connection** setting.
 
+#### Save Vehicle Snapshot (`src/Fleet.Automations/Vehicles`)
+
+The action `community.automate.fleet.saveVehicleSnapshot` (group *Fleet*) stores the latest status of a car as a Vehicle node under the Fleet node (see [Data model](#data-model)). The site reads those nodes, so it never calls a manufacturer's API.
+
+- **Find or create by VIN:** it updates the Vehicle node with this VIN under the chosen Fleet node, or creates one. A new node is named after the car, falling back to the license plate and then the VIN. An existing node keeps its name, so an editor can rename it.
+- **Every snapshot replaces all values:** an empty field clears the property, so a value that is no longer reported (e.g. the charge power once charging stops) does not linger. A value that is not a number or date is cleared too, with a warning in the run log.
+- **Never touches `image`,** the editor's image.
+- **Saves only when something changed.** Running every 15 minutes would otherwise add a content version per car per run. `lastUpdated` is therefore the time of the last change; `carCapturedTimestamp` tells when the car last reported its state.
+- **Publish** (on by default) publishes the node after saving. An unchanged node that is not published yet is still published.
+- **Outcomes:** `updated` (default), `created`, `unchanged`.
+- **Permissions:** it runs as the workspace's service account, which needs the Content section and the Create, Update and Publish permissions on the Fleet node.
+
+The settings are brand-neutral text fields, so a status action of any brand can feed them. Inside the For Each above, after Get Vehicle Status (here with the alias `getVehicleStatus`), bind them like this:
+
+| Setting | Value |
+|---|---|
+| Fleet node | the Fleet page (picker) |
+| VIN, Name, License plate | `${ steps.getVehicleStatus.vin }`, `….name`, `….licensePlate` |
+| Brand / Connection type | `Škoda` / `community.skoda` (fixed text) |
+| Mileage (km), Vehicle image URL, Reported by car at | `….mileageInKm`, `….vehicleImageUrl`, `….carCapturedTimestamp` |
+| State of charge (%), Remaining range (m) | `….stateOfChargeInPercent`, `….remainingCruisingRangeInMeters` (stored in km) |
+| Charging state, Charge type, Charge power (kW), Time to fully charged (min) | `….chargingState`, `….chargeType`, `….chargePowerInKw`, `….remainingTimeToFullyChargedInMinutes` |
+| Latitude, Longitude, Address | `….latitude`, `….longitude`, `….formattedAddress` |
+
 ### uSync
 
 [uSync](https://github.com/KevinJump/uSync) (`uSync` 17.x) keeps the Umbraco schema in source control under `src/Fleet.Web.UI/uSync/`. Commit that folder.
@@ -115,7 +139,7 @@ The Vehicle properties are filled by the automation (Save Vehicle Snapshot) and 
 | Vehicle | `vin`, `licensePlate`, `brand`, `mileageInKm`, `image`, `vehicleImageUrl` |
 | Battery | `stateOfChargeInPercent`, `remainingRangeInKm`, `chargingState`, `chargeType`, `chargePowerInKw`, `remainingTimeToFullyChargedInMinutes` |
 | Location | `latitude`, `longitude` (exact coordinates, 6 decimals), `formattedAddress` |
-| Sync | `connectionTypeAlias` (source, e.g. `community.skoda`), `carCapturedTimestamp` (when the car reported its state), `lastUpdated` (when the snapshot was saved) |
+| Sync | `connectionTypeAlias` (source, e.g. `community.skoda`), `carCapturedTimestamp` (when the car reported its state), `lastUpdated` (when a snapshot last changed the node) |
 
 - `image` is the only property for editors: an image chosen there takes precedence over `vehicleImageUrl`, the manufacturer's render. The automation never changes `image`.
 - `vehicleImageUrl` uses the **Label (text)** data type (`TEXT` storage), because render URLs can be longer than the 512 characters of Label (string).
