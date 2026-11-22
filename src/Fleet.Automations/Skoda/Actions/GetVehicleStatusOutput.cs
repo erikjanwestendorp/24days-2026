@@ -14,6 +14,15 @@ public sealed class GetVehicleStatusOutput
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }
     public string? FormattedAddress { get; set; }
+
+    // Fleet additions (not in the community package), used by the Fleet Dashboard.
+    /// <summary>URL of an image of the car (the manufacturer's render), not of an Umbraco page.</summary>
+    public string? VehicleImageUrl { get; set; }
+    public double? ChargePowerInKw { get; set; }
+    public string? ChargeType { get; set; }
+    public int? RemainingTimeToFullyChargedInMinutes { get; set; }
+    public DateTimeOffset? CarCapturedTimestamp { get; set; }
+
     public IReadOnlyCollection<VehicleErrorOutput> Errors { get; set; } = [];
 }
 

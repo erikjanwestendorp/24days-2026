@@ -45,6 +45,13 @@ public class GetVehicleStatusAction(ActionInfrastructure infrastructure, ISkodaC
             Latitude = vehicle.ParkingPosition?.GpsCoordinates?.Latitude,
             Longitude = vehicle.ParkingPosition?.GpsCoordinates?.Longitude,
             FormattedAddress = vehicle.ParkingPosition?.FormattedAddress,
+            // Fleet additions: the car image (Škoda's render) for the dashboard, charging details, and when the car
+            // last reported its state (charging data first, the odometer as fallback).
+            VehicleImageUrl = vehicle.RenderUrl?.ToString(),
+            ChargePowerInKw = vehicle.Charging?.Status?.ChargePowerInKw,
+            ChargeType = vehicle.Charging?.Status?.ChargeType,
+            RemainingTimeToFullyChargedInMinutes = vehicle.Charging?.Status?.RemainingTimeToFullyChargedInMinutes,
+            CarCapturedTimestamp = vehicle.Charging?.CarCapturedTimestamp ?? vehicle.Odometer?.CarCapturedTimestamp,
             Errors = response.Errors
                 .Select(x => new VehicleErrorOutput
                 {
