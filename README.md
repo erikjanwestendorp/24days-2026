@@ -47,7 +47,10 @@ On the first run Umbraco installs unattended on a local SQLite database (`src/Fl
 Taken from the community project [Umbraco.Community.Automate](https://github.com/umbraco-community/Umbraco.Community.Automate/tree/main/Skoda) (commit `d87f609`) until that package is published on NuGet. Only a subset is included for this demo:
 
 - **Connection type** `Škoda` (`community.skoda`): API key and VIN from the MyŠkoda app.
-- **Action** `Get Vehicle Status` (`community.automate.skoda.getVehicleStatus`), with its settings and output.
+- **Action** `Get Vehicle Status` (`community.automate.skoda.getVehicleStatus`), with its settings and output. Fleet additions to the output (not in the community package), used by the Fleet Dashboard:
+  - `vehicleImageUrl`: URL of an image of the car (Škoda's render of the exact model and colour), not of an Umbraco page. On the dashboard, an image chosen by an editor on the Vehicle document takes precedence.
+  - `chargePowerInKw`, `chargeType`, `remainingTimeToFullyChargedInMinutes`
+  - `carCapturedTimestamp`: when the car last reported its state; taken from the charging data, or from the odometer if there is none
 - The API client, trimmed to `GetVehicleAsync`, plus the response models, options and composer.
 - The `icon-skoda` backoffice icon, served from `/App_Plugins/FleetAutomations`.
 

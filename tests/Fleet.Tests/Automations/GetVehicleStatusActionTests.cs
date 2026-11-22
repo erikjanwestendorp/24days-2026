@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Fleet.Automations.Connections;
+using Json.Schema;
 using Fleet.Automations.Skoda.Actions;
 using Fleet.Automations.Skoda.Client;
 using Fleet.Automations.Skoda.Client.Models;
@@ -82,6 +84,107 @@ public class GetVehicleStatusActionTests
 
         _client.VerifyNoOtherCalls();
     }
+
+    [Test]
+    public void OutputSchema_ExposesTheFleetFieldsForBindings()
+    {
+        var properties = _action.GetOutputSchema()!.GetKeyword<PropertiesKeyword>()!.Properties.Keys;
+
+        Assert.That(properties, Is.SupersetOf(new[]
+        {
+            "vehicleImageUrl", "chargePowerInKw", "chargeType", "remainingTimeToFullyChargedInMinutes", "carCapturedTimestamp",
+        }));
+    }
+
+    [Test]
+    public async Task ExecuteAsync_ChargingVehicle_MapsRenderAndChargingDetails()
+    {
+        _client.Setup(c => c.GetVehicleAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Deserialize(ChargingVehicleJson));
+
+        var output = (GetVehicleStatusOutput)(await ExecuteAsync(new GetVehicleStatusSettings())).OutputData!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(output.VehicleImageUrl, Is.EqualTo("https://ip-modcwp.azureedge.net/enyaq/render.png"));
+            Assert.That(output.StateOfChargeInPercent, Is.EqualTo(64));
+            Assert.That(output.ChargingState, Is.EqualTo("CHARGING"));
+            Assert.That(output.ChargePowerInKw, Is.EqualTo(10.5));
+            Assert.That(output.ChargeType, Is.EqualTo("AC"));
+            Assert.That(output.RemainingTimeToFullyChargedInMinutes, Is.EqualTo(95));
+            Assert.That(output.CarCapturedTimestamp, Is.EqualTo(DateTimeOffset.Parse("2026-11-19T08:15:00Z")));
+        });
+    }
+
+    [Test]
+    public async Task ExecuteAsync_VehicleWithoutChargingData_LeavesChargingEmptyAndUsesTheOdometerTimestamp()
+    {
+        _client.Setup(c => c.GetVehicleAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Deserialize(ParkedVehicleWithoutChargingJson));
+
+        var output = (GetVehicleStatusOutput)(await ExecuteAsync(new GetVehicleStatusSettings())).OutputData!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(output.ChargePowerInKw, Is.Null);
+            Assert.That(output.ChargeType, Is.Null);
+            Assert.That(output.RemainingTimeToFullyChargedInMinutes, Is.Null);
+            Assert.That(output.CarCapturedTimestamp, Is.EqualTo(DateTimeOffset.Parse("2026-11-18T17:40:00Z")));
+        });
+    }
+
+    private static VehicleResponse Deserialize(string json)
+        => JsonSerializer.Deserialize<VehicleResponse>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+
+    // Shape of GET api/v1/vehicles/{vin} of the MyŠkoda Public API, trimmed to what the action reads.
+    private const string ChargingVehicleJson = """
+        {
+          "vehicle": {
+            "vin": "TMBJB9NY0RF000001",
+            "name": "Enyaq",
+            "licensePlate": "AB-123-C",
+            "renderUrl": "https://ip-modcwp.azureedge.net/enyaq/render.png",
+            "odometer": { "mileageInKm": 12345, "carCapturedTimestamp": "2026-11-19T08:00:00Z" },
+            "charging": {
+              "isVehicleInSavedLocation": true,
+              "status": {
+                "chargingRateInKilometersPerHour": 48.0,
+                "chargePowerInKw": 10.5,
+                "remainingTimeToFullyChargedInMinutes": 95,
+                "fullyChargedAt": "2026-11-19T09:50:00Z",
+                "state": "CHARGING",
+                "chargeType": "AC",
+                "battery": { "remainingCruisingRangeInMeters": 287000, "stateOfChargeInPercent": 64 }
+              },
+              "settings": {
+                "targetStateOfChargeInPercent": 80,
+                "batteryCareModeTargetValueInPercent": 80,
+                "preferredChargeMode": "MANUAL",
+                "availableChargeModes": [ "MANUAL" ],
+                "chargingCareMode": "ACTIVATED",
+                "autoUnlockPlugWhenCharged": "OFF",
+                "maxChargeCurrentAc": "MAXIMUM",
+                "maxChargeCurrentAcAmpere": 16
+              },
+              "carCapturedTimestamp": "2026-11-19T08:15:00Z"
+            }
+          },
+          "errors": []
+        }
+        """;
+
+    private const string ParkedVehicleWithoutChargingJson = """
+        {
+          "vehicle": {
+            "vin": "TMBJB9NY0RF000002",
+            "name": "Elroq",
+            "licensePlate": "CD-456-E",
+            "renderUrl": "https://ip-modcwp.azureedge.net/elroq/render.png",
+            "odometer": { "mileageInKm": 5400, "carCapturedTimestamp": "2026-11-18T17:40:00Z" }
+          },
+          "errors": [ { "type": "MISSING_CHARGING_DATA", "description": "Charging data is unavailable." } ]
+        }
+        """;
 
     private Task<ActionResult> ExecuteAsync(GetVehicleStatusSettings settings) => _action.ExecuteAsync(
         new ActionContext
