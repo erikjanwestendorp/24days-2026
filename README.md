@@ -95,10 +95,26 @@ What is synchronised: document types, data types, media types, member types, tem
 
 - Mode: `SourceCodeManual`. Generate models from the backoffice (Settings → Models Builder → Generate models) after changing document types, then rebuild.
 - Models are written to `src/Fleet.Data/ContentTypes` with namespace `Fleet.Data.ContentTypes` (configured in `appsettings.Development.json`). Commit the generated files.
-- After the first model generation, add the following line to `src/Fleet.Web.UI/Views/_ViewImports.cshtml`:
+- `src/Fleet.Web.UI/Views/_ViewImports.cshtml` imports `Fleet.Data.ContentTypes`, so views can use the models directly.
+- ModelsBuilder writes `ContentTypes/ood.flag` when the models are out of date, and removes it when they are generated again. It is deliberately **not** ignored: if it shows up in `git status`, generate the models before committing.
 
-  ```cshtml
-  @using Fleet.Data.ContentTypes
-  ```
+### Data model
 
-  Do not add it before models exist; the namespace would not resolve and Razor compilation would fail.
+| Document type | Purpose |
+|---|---|
+| `fleet` (Fleet) | Dashboard page, allowed at the root. Only `vehicle` children are allowed. The template follows with the page itself. |
+| `vehicle` (Vehicle) | One car. No template: the Fleet page renders the vehicles. |
+
+The Vehicle properties are filled by the automation (Save Vehicle Snapshot) and use **Label** data types, so editors can see but not change them. The VIN is the unique key; the node name is the car's name.
+
+| Group | Properties |
+|---|---|
+| Vehicle | `vin`, `licensePlate`, `brand`, `mileageInKm`, `image`, `vehicleImageUrl` |
+| Battery | `stateOfChargeInPercent`, `remainingRangeInKm`, `chargingState`, `chargeType`, `chargePowerInKw`, `remainingTimeToFullyChargedInMinutes` |
+| Location | `latitude`, `longitude` (exact coordinates, 6 decimals), `formattedAddress` |
+| Sync | `connectionTypeAlias` (source, e.g. `community.skoda`), `carCapturedTimestamp` (when the car reported its state), `lastUpdated` (when the snapshot was saved) |
+
+- `image` is the only property for editors: an image chosen there takes precedence over `vehicleImageUrl`, the manufacturer's render. The automation never changes `image`.
+- `vehicleImageUrl` uses the **Label (text)** data type (`TEXT` storage), because render URLs can be longer than the 512 characters of Label (string).
+- The type and the brand are brand-neutral, so other manufacturers can feed the same document type later.
+- Label models are not nullable: an empty number reads as `0` and an empty date as `DateTime.MinValue`. Use `HasValue("alias")` where "unknown" differs from zero, for example `chargePowerInKw`.
