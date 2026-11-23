@@ -1,0 +1,10 @@
+﻿@using ContentModels = Fleet.Data.ContentTypes
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage<ContentModels.Fleet>
+@{
+    Layout = "layout.cshtml";
+}
+
+<h1>@Model.Name</h1>
+<p class="fleet-intro">Where the cars are and how full their batteries are.</p>
+
+@await Component.InvokeAsync("FleetDashboard", new { fleet = Model })

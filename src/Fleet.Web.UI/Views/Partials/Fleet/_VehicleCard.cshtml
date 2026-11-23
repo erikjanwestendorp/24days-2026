@@ -1,0 +1,103 @@
+@using Fleet.Web.Website.FleetDashboard
+@using System.Globalization
+@using Microsoft.Extensions.Options
+@model VehicleCard
+@inject IOptions<FleetDashboardOptions> DashboardOptions
+@{
+    // Image precedence: the editor's image, then the manufacturer's render, then a generic illustration.
+    var imageUrl = Model.Image?.GetCropUrl(width: 640, height: 360)
+        ?? Model.ExternalImageUrl
+        ?? Url.Content("~/images/vehicle-placeholder.svg");
+    var titleId = $"vehicle-{Model.Key:N}";
+    var levelClass = Model.BatteryLevel.ToString().ToLowerInvariant();
+
+    string FormatDuration(int minutes) => minutes >= 60
+        ? $"{minutes / 60} h {minutes % 60} min"
+        : $"{minutes} min";
+}
+
+<article class="vehicle-card vehicle-card--@levelClass@(Model.IsCharging ? " vehicle-card--charging" : "")"
+         aria-labelledby="@titleId" data-vehicle-id="@Model.Key">
+    <img class="vehicle-card__image" src="@imageUrl" alt="" width="640" height="360" loading="lazy" decoding="async" />
+
+    <div class="vehicle-card__body">
+        <header class="vehicle-card__header">
+            <h3 id="@titleId" class="vehicle-card__name">@Model.Name</h3>
+            @if (Model.LicensePlate is not null || Model.Brand is not null)
+            {
+                <p class="vehicle-card__meta">
+                    @if (Model.LicensePlate is not null)
+                    {
+                        <span class="vehicle-card__plate">@Model.LicensePlate</span>
+                    }
+                    @Model.Brand
+                </p>
+            }
+        </header>
+
+        <div class="vehicle-card__battery">
+            @if (Model.StateOfChargeInPercent is { } stateOfCharge)
+            {
+                <label class="visually-hidden" for="@titleId-battery">Battery</label>
+                <meter id="@titleId-battery" class="vehicle-card__meter" min="0" max="100" low="@DashboardOptions.Value.LowBatteryThresholdInPercent" high="@DashboardOptions.Value.HighBatteryThresholdInPercent" optimum="100" value="@stateOfCharge">@stateOfCharge %</meter>
+                <p class="vehicle-card__charge">
+                    <strong>@stateOfCharge %</strong>
+                    @if (Model.BatteryLevel == BatteryLevel.Low)
+                    {
+                        <span class="vehicle-card__warning">Low battery</span>
+                    }
+                </p>
+            }
+            else
+            {
+                <p class="vehicle-card__charge">Battery level unknown</p>
+            }
+        </div>
+
+        <dl class="vehicle-card__details">
+            <div>
+                <dt>Range</dt>
+                <dd>@(Model.RemainingRangeInKm is { } range ? $"{range:N0} km" : "Unknown")</dd>
+            </div>
+            <div>
+                <dt>Status</dt>
+                <dd>
+                    @(Model.ChargingStateLabel ?? "Unknown")
+                    @if (Model.IsCharging)
+                    {
+                        var details = new List<string>();
+                        if (Model.ChargePowerInKw is { } power) { details.Add($"{power.ToString("0.#", CultureInfo.CurrentCulture)} kW"); }
+                        if (Model.ChargeType is not null) { details.Add(Model.ChargeType); }
+                        if (Model.RemainingTimeToFullyChargedInMinutes is { } minutes) { details.Add($"full in {FormatDuration(minutes)}"); }
+                        if (details.Count > 0)
+                        {
+                            <span class="vehicle-card__charging-details">(@string.Join(", ", details))</span>
+                        }
+                    }
+                </dd>
+            </div>
+            <div>
+                <dt>Location</dt>
+                <dd>@(Model.FormattedAddress ?? (Model.HasLocation ? "Address unknown" : "Unknown"))</dd>
+            </div>
+            @if (Model.MileageInKm is { } mileage)
+            {
+                <div>
+                    <dt>Mileage</dt>
+                    <dd>@mileage.ToString("N0") km</dd>
+                </div>
+            }
+        </dl>
+
+        <p class="vehicle-card__reported">
+            @if (Model.ReportedAt is { } reportedAt)
+            {
+                <text>Reported <time datetime="@reportedAt.ToString("O")">@reportedAt.ToString("d MMM, HH:mm")</time></text>
+            }
+            else
+            {
+                <text>Not reported yet</text>
+            }
+        </p>
+    </div>
+</article>

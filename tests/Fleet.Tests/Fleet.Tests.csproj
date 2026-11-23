@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fleet.Core\Fleet.Core.csproj" />
     <ProjectReference Include="..\..\src\Fleet.Automations\Fleet.Automations.csproj" />
+    <ProjectReference Include="..\..\src\Fleet.Web.Website\Fleet.Web.Website.csproj" />
   </ItemGroup>
 
 </Project>
