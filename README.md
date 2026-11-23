@@ -192,6 +192,15 @@ All view files live under `src/Fleet.Web.UI/`. The templates are created in the 
 - **Charging state:** the manufacturer's code made readable (`READY_FOR_CHARGING` → "Ready for charging"). Only `CHARGING` counts as charging.
 - **Times:** snapshots are stored in UTC and shown in `Fleet:Dashboard:TimeZone`.
 - **Page data:** a `<script type="application/json" id="fleet-data">` element holds the summary and the vehicles for the interactive map and live refresh. It contains no VIN, and the serializer escapes `<` and `>`.
+- **Map** (`<fleet-map>`, `Client/src/components/fleet-map.ts`), shown when at least one car has a location and the scripts run:
+  - [MapLibre GL](https://maplibre.org) with the light, neutral [OpenFreeMap](https://openfreemap.org) Positron style. The attribution (OpenFreeMap, OpenMapTiles, OpenStreetMap) comes from the style.
+  - The map zooms to fit all cars.
+  - One marker per car: a ring in the battery colour (red via orange to green), with the percentage in the middle, a pulse while charging and a "!" below 20 %. Markers are buttons with a text label, e.g. "Enyaq: 66 % battery, charging".
+  - Choosing a marker opens a popup and highlights the car's card. **Show on map** on a card moves the map to the car.
+  - One finger scrolls the page on touch screens; moving the map takes two fingers (or Ctrl + scroll).
+  - Animations respect `prefers-reduced-motion`.
+  - MapLibre (about 300 kB gzipped) is loaded only when the map starts. Its web worker is emitted as a separate hashed file and set with `setWorkerUrl`, because MapLibre 6 otherwise looks for it next to its own (renamed) file.
+  - Without JavaScript, or when the map fails to load, the cards still show every address.
 
 Optional settings, under `Fleet:Dashboard` in appsettings:
 
@@ -215,6 +224,7 @@ cd src/Fleet.Web.UI/Client
 npm ci          # install the exact versions from package-lock.json
 npm run build   # type-check (tsc) and build into ../wwwroot/dist
 npm run dev     # rebuild on every change (development mode, with source maps)
+npm test        # unit tests of the pure helpers, with Node's built-in test runner (no extra packages)
 ```
 
 `npm run dev` is a watching build rather than the Vite dev server: the site runs on HTTPS through IIS Express or Kestrel, and a separate HTTP dev server would mean mixed content and CORS. Reload the page after a change; the site picks up the new manifest without a restart.
@@ -225,6 +235,11 @@ npm run dev     # rebuild on every change (development mode, with source maps)
 - `src/fleet.ts` is the entry. `src/fleet-data.ts` reads and types the page's JSON data (`#fleet-data`).
 - Keep its types in step with `FleetDashboardJson`.
 - New entries go into `build.rollupOptions.input` in `vite.config.ts`.
+
+**Conventions:**
+- **Lit components** declare reactive properties with `static properties` and `declare` fields, and register themselves with `customElements.define`. Do not use decorators: browsers do not support them natively yet, and Vite leaves them untransformed, which breaks the bundle.
+- **Imports** within `src` use the `.ts` extension, so `node --test` can run the tests directly through Node's type stripping.
+- **Tests** sit next to the module as `*.test.ts`.
 
 **Publish:**
 - `dotnet publish` runs `npm ci` and `npm run build` and publishes `wwwroot/dist`, so the publishing machine needs Node.

@@ -89,6 +89,12 @@
             }
         </dl>
 
+        @if (Model.HasLocation)
+        {
+            @* Shown by the scripts (Client/src/fleet.ts); it only works with the interactive map. *@
+            <button type="button" class="vehicle-card__show-on-map" data-show-on-map hidden>Show on map</button>
+        }
+
         <p class="vehicle-card__reported">
             @if (Model.ReportedAt is { } reportedAt)
             {
