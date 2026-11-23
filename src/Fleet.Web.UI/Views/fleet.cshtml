@@ -4,6 +4,10 @@
     Layout = "layout.cshtml";
 }
 
+@section Head {
+    <vite-entry name="src/fleet.ts" />
+}
+
 <h1>@Model.Name</h1>
 <p class="fleet-intro">Where the cars are and how full their batteries are.</p>
 
