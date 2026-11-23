@@ -35,6 +35,13 @@
     </dl>
 </section>
 
+@if (Model.Vehicles.Any(v => v.HasLocation))
+{
+    @* Interactive map (Client/src/components/fleet-map.ts). Without JavaScript it stays empty and hidden;
+       the cards below show every address. *@
+    <fleet-map aria-label="Map of the vehicles"></fleet-map>
+}
+
 <section class="fleet-vehicles" aria-labelledby="fleet-vehicles-title">
     <h2 id="fleet-vehicles-title" class="visually-hidden">Vehicles</h2>
     @if (Model.Vehicles.Count == 0)

@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => ({
     sourcemap: mode === 'development',
     minify: mode !== 'development',
     target: 'es2022',
+    // MapLibre GL (about 1.1 MB, 300 kB gzipped) is its own chunk, loaded only when the map starts.
+    chunkSizeWarningLimit: 1200,
     rollupOptions: {
       input: {
         fleet: 'src/fleet.ts',
