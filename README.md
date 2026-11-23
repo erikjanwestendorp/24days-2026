@@ -152,7 +152,7 @@ What is synchronised: document types, data types, media types, member types, tem
 
 | Document type | Purpose |
 |---|---|
-| `fleet` (Fleet) | Dashboard page, allowed at the root. Only `vehicle` children are allowed. The template follows with the page itself. |
+| `fleet` (Fleet) | Dashboard page, allowed at the root, with the `fleet` template (see [Fleet page](#fleet-page)). Only `vehicle` children are allowed. |
 | `vehicle` (Vehicle) | One car. No template: the Fleet page renders the vehicles. |
 
 The Vehicle properties are filled by the automation (Save Vehicle Snapshot) and use **Label** data types, so editors can see but not change them. The VIN is the unique key; the node name is the car's name.
@@ -168,3 +168,36 @@ The Vehicle properties are filled by the automation (Save Vehicle Snapshot) and 
 - `vehicleImageUrl` uses the **Label (text)** data type (`TEXT` storage), because render URLs can be longer than the 512 characters of Label (string).
 - The type and the brand are brand-neutral, so other manufacturers can feed the same document type later.
 - Label models are not nullable: an empty number reads as `0` and an empty date as `DateTime.MinValue`. Use `HasValue("alias")` where "unknown" differs from zero, for example `chargePowerInKw`.
+
+### Fleet page
+
+The Fleet page shows every car with its battery, range, charging status and address. It is rendered on the server and shows all information without JavaScript.
+
+| File | Purpose |
+|---|---|
+| `Views/layout.cshtml` | Umbraco template **Layout**: the HTML shell, with the stylesheet and the optional `Head` and `Scripts` sections. |
+| `Views/fleet.cshtml` | Umbraco template **Fleet** (master: Layout), the default and only allowed template of `fleet`. Renders the `FleetDashboard` view component. |
+| `src/Fleet.Web.Website/FleetDashboard` | `FleetDashboardViewComponent` reads the published Vehicle children. `FleetDashboardBuilder` turns them into cards and a summary. |
+| `Views/Shared/Components/FleetDashboard/Default.cshtml` | The summary and the list of cards, plus the page data as JSON. |
+| `Views/Partials/Fleet/_VehicleCard.cshtml` | One vehicle card. |
+| `wwwroot/css/fleet.css` | Light, brand-neutral styling. Colours are CSS custom properties; status colours are used only for the battery level. |
+
+All view files live under `src/Fleet.Web.UI/`. The templates are created in the backoffice (or through the Management API) and exported by uSync to `uSync/v17/Templates`. Umbraco names the files after the template alias, so keep them lower case: Linux file systems are case-sensitive.
+
+- **Summary:** how many cars are charging, the average state of charge, the total remaining range, and when a car last reported its state. Averages and totals only count cars that reported the value.
+- **Unknown is not zero:** Label models return `0` for an empty value, so the builder checks `HasValue` first. An unknown value is shown as "Unknown", never as "0 km".
+- **Image:** the editor's `image` (cropped to 640×360), then `vehicleImageUrl`, then the generic `wwwroot/images/vehicle-placeholder.svg`.
+- **Battery:** a `<meter>` plus the percentage as text, so the level does not rely on colour. Below 20 % the card says "Low battery".
+- **Charging state:** the manufacturer's code made readable (`READY_FOR_CHARGING` → "Ready for charging"). Only `CHARGING` counts as charging.
+- **Times:** snapshots are stored in UTC and shown in `Fleet:Dashboard:TimeZone`.
+- **Page data:** a `<script type="application/json" id="fleet-data">` element holds the summary and the vehicles for the interactive map and live refresh. It contains no VIN, and the serializer escapes `<` and `>`.
+
+Optional settings, under `Fleet:Dashboard` in appsettings:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `TimeZone` | `Europe/Amsterdam` | Time zone for the times on the page (IANA or Windows ID; falls back to UTC) |
+| `LowBatteryThresholdInPercent` | `20` | Below this a car counts as low |
+| `HighBatteryThresholdInPercent` | `50` | From this a car counts as high |
+
+> The page shows exact locations. Before it goes live, it will be limited to logged-in fleet staff (member login). Until then, run it only locally.

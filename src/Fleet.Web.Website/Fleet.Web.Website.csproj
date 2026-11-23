@@ -1,6 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <!-- View components and MVC types for the front-end. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Fleet.Core\Fleet.Core.csproj" />
     <ProjectReference Include="..\Fleet.Data\Fleet.Data.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fleet.Tests" />
   </ItemGroup>
 </Project>

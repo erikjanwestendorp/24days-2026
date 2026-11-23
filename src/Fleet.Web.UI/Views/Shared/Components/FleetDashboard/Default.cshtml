@@ -1,0 +1,58 @@
+@using Fleet.Web.Website.FleetDashboard
+@model FleetDashboardModel
+@{
+    var summary = Model.Summary;
+}
+
+<section class="fleet-summary" aria-labelledby="fleet-summary-title">
+    <h2 id="fleet-summary-title" class="visually-hidden">Summary</h2>
+    <dl class="fleet-summary__list">
+        <div class="fleet-summary__item">
+            <dt>Charging</dt>
+            <dd><span class="fleet-summary__value">@summary.ChargingCount</span> of @summary.VehicleCount @(summary.VehicleCount == 1 ? "car" : "cars")</dd>
+        </div>
+        <div class="fleet-summary__item">
+            <dt>Average charge</dt>
+            <dd><span class="fleet-summary__value">@(summary.AverageStateOfChargeInPercent?.ToString() ?? "–")</span>@(summary.AverageStateOfChargeInPercent.HasValue ? " %" : "")</dd>
+        </div>
+        <div class="fleet-summary__item">
+            <dt>Total range</dt>
+            <dd><span class="fleet-summary__value">@summary.TotalRemainingRangeInKm.ToString("N0")</span> km</dd>
+        </div>
+        <div class="fleet-summary__item">
+            <dt>Last update</dt>
+            <dd>
+                @if (summary.LastReportedAt is { } lastReportedAt)
+                {
+                    <time class="fleet-summary__value" datetime="@lastReportedAt.ToString("O")">@lastReportedAt.ToString("d MMM, HH:mm")</time>
+                }
+                else
+                {
+                    <span class="fleet-summary__value">–</span>
+                }
+            </dd>
+        </div>
+    </dl>
+</section>
+
+<section class="fleet-vehicles" aria-labelledby="fleet-vehicles-title">
+    <h2 id="fleet-vehicles-title" class="visually-hidden">Vehicles</h2>
+    @if (Model.Vehicles.Count == 0)
+    {
+        <p class="fleet-vehicles__empty">No vehicles yet. They appear here after the Fleet status automation has run.</p>
+    }
+    else
+    {
+        <ul class="fleet-vehicles__list" role="list">
+            @foreach (var vehicle in Model.Vehicles)
+            {
+                <li>
+                    <partial name="~/Views/Partials/Fleet/_VehicleCard.cshtml" model="vehicle" />
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@* Data for the interactive map and live refresh (US7/US9). No VIN; angle brackets are escaped by the serializer. *@
+<script type="application/json" id="fleet-data">@Html.Raw(FleetDashboardJson.Serialize(Model))</script>
