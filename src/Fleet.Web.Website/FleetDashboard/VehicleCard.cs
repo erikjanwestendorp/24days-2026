@@ -53,7 +53,33 @@ public sealed record VehicleCard
     /// <summary>When the car last reported its state, in the dashboard's time zone.</summary>
     public DateTimeOffset? ReportedAt { get; init; }
 
+    /// <summary>The values as display text, shared by the card and the live refresh.</summary>
+    public VehicleCardText Text { get; init; } = VehicleCardText.Empty;
+
     public bool HasLocation => Latitude.HasValue && Longitude.HasValue;
+}
+
+/// <summary>
+/// Display text of a vehicle card. Formatted once on the server, so the Razor card and the live refresh
+/// (which updates the card in place) always show the same strings.
+/// </summary>
+/// <param name="StateOfCharge">"66 %", or "Battery level unknown".</param>
+/// <param name="Range">"268 km", or "Unknown".</param>
+/// <param name="Status">"Charging", or "Unknown".</param>
+/// <param name="ChargingDetails">"7.2 kW, AC, full in 1 h 35 min" while charging, otherwise <c>null</c>.</param>
+/// <param name="Location">The address, "Address unknown" (coordinates only) or "Unknown".</param>
+/// <param name="Mileage">"12,345 km", or <c>null</c> when unknown.</param>
+/// <param name="ReportedAt">"24 Nov, 09:30", or <c>null</c> when the car has not reported yet.</param>
+public sealed record VehicleCardText(
+    string StateOfCharge,
+    string Range,
+    string Status,
+    string? ChargingDetails,
+    string Location,
+    string? Mileage,
+    string? ReportedAt)
+{
+    public static readonly VehicleCardText Empty = new("Battery level unknown", "Unknown", "Unknown", null, "Unknown", null, null);
 }
 
 /// <summary>

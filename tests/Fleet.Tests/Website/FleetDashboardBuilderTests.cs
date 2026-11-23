@@ -176,6 +176,47 @@ public class FleetDashboardBuilderTests
         Assert.That(card.ReportedAt!.Value.Offset, Is.EqualTo(TimeSpan.Zero));
     }
 
+    [Test]
+    public void Build_FormatsTheDisplayTextOnce_ForTheCardAndTheLiveRefresh()
+    {
+        var model = _builder.Build([CreateVehicle("Enyaq", new()
+        {
+            ["stateOfChargeInPercent"] = 66,
+            ["remainingRangeInKm"] = 1268,
+            ["chargingState"] = "CHARGING",
+            ["chargeType"] = "AC",
+            ["chargePowerInKw"] = 7.25m,
+            ["remainingTimeToFullyChargedInMinutes"] = 95,
+            ["mileageInKm"] = 12345,
+            ["latitude"] = 52.09m,
+            ["longitude"] = 5.12m,
+            ["carCapturedTimestamp"] = new DateTime(2026, 11, 22, 8, 30, 0),
+        })]);
+
+        Assert.Multiple(() =>
+        {
+            var text = model.Vehicles.Single().Text;
+            Assert.That(text.StateOfCharge, Is.EqualTo("66 %"));
+            Assert.That(text.Range, Is.EqualTo("1,268 km"), "en-US by default, whatever the server culture");
+            Assert.That(text.Status, Is.EqualTo("Charging"));
+            Assert.That(text.ChargingDetails, Is.EqualTo("7.3 kW, AC, full in 1 h 35 min"));
+            Assert.That(text.Location, Is.EqualTo("Address unknown"), "coordinates without an address");
+            Assert.That(text.Mileage, Is.EqualTo("12,345 km"));
+            Assert.That(text.ReportedAt, Is.EqualTo("22 Nov, 09:30"));
+            Assert.That(model.Summary.LastReportedAtText, Is.EqualTo("22 Nov, 09:30"));
+        });
+    }
+
+    [Test]
+    public void Build_UsesPlaceholderTexts_ForUnknownValues()
+    {
+        var text = _builder.Build([CreateVehicle("Enyaq", new() { ["chargingState"] = "READY_FOR_CHARGING", ["chargePowerInKw"] = 0m })])
+            .Vehicles.Single().Text;
+
+        Assert.That(text, Is.EqualTo(new VehicleCardText(
+            "Battery level unknown", "Unknown", "Ready for charging", null, "Unknown", null, null)), "no charging details when not charging");
+    }
+
     [TestCase("READY_FOR_CHARGING", "Ready for charging")]
     [TestCase("CONNECT_CABLE", "Connect cable")]
     [TestCase("Charging", "Charging")]

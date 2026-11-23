@@ -1,3 +1,4 @@
+using System.Globalization;
 using Fleet.Data.ContentTypes;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Models.PublishedContent;
@@ -19,6 +20,7 @@ public sealed class FleetDashboardBuilder
 
     private readonly FleetDashboardOptions _options;
     private readonly TimeZoneInfo _timeZone;
+    private readonly CultureInfo _culture;
 
     public FleetDashboardBuilder(IOptions<FleetDashboardOptions> options)
     {
@@ -26,6 +28,7 @@ public sealed class FleetDashboardBuilder
         _timeZone = TimeZoneInfo.TryFindSystemTimeZoneById(_options.TimeZone, out var timeZone)
             ? timeZone
             : TimeZoneInfo.Utc;
+        _culture = GetCulture(_options.Culture);
     }
 
     public FleetDashboardModel Build(IEnumerable<Vehicle> vehicles)
@@ -51,6 +54,7 @@ public sealed class FleetDashboardBuilder
                     : null,
                 TotalRemainingRangeInKm = cards.Sum(c => c.RemainingRangeInKm ?? 0),
                 LastReportedAt = reportedAt.Count > 0 ? reportedAt.Max() : null,
+                LastReportedAtText = reportedAt.Count > 0 ? FormatTime(reportedAt.Max()) : null,
             },
         };
     }
@@ -60,7 +64,7 @@ public sealed class FleetDashboardBuilder
         var stateOfCharge = Has(vehicle, "stateOfChargeInPercent") ? Math.Clamp(vehicle.StateOfChargeInPercent, 0, 100) : (int?)null;
         var chargingState = Text(vehicle, "chargingState", vehicle.ChargingState);
 
-        return new VehicleCard
+        var card = new VehicleCard
         {
             Key = vehicle.Key,
             Name = string.IsNullOrWhiteSpace(vehicle.Name) ? "Vehicle" : vehicle.Name,
@@ -87,6 +91,53 @@ public sealed class FleetDashboardBuilder
                 : Has(vehicle, "lastUpdated") ? ToLocal(vehicle.LastUpdated)
                 : null,
         };
+
+        return card with { Text = FormatText(card) };
+    }
+
+    private VehicleCardText FormatText(VehicleCard card) => new(
+        StateOfCharge: card.StateOfChargeInPercent is { } stateOfCharge ? $"{stateOfCharge} %" : "Battery level unknown",
+        Range: card.RemainingRangeInKm is { } range ? $"{range.ToString("N0", _culture)} km" : "Unknown",
+        Status: card.ChargingStateLabel ?? "Unknown",
+        ChargingDetails: card.IsCharging ? FormatChargingDetails(card) : null,
+        Location: card.FormattedAddress ?? (card.HasLocation ? "Address unknown" : "Unknown"),
+        Mileage: card.MileageInKm is { } mileage ? $"{mileage.ToString("N0", _culture)} km" : null,
+        ReportedAt: card.ReportedAt is { } reportedAt ? FormatTime(reportedAt) : null);
+
+    private string? FormatChargingDetails(VehicleCard card)
+    {
+        var details = new List<string>();
+        if (card.ChargePowerInKw is { } power)
+        {
+            details.Add($"{power.ToString("0.#", _culture)} kW");
+        }
+        if (card.ChargeType is not null)
+        {
+            details.Add(card.ChargeType);
+        }
+        if (card.RemainingTimeToFullyChargedInMinutes is { } minutes)
+        {
+            details.Add($"full in {FormatDuration(minutes)}");
+        }
+        return details.Count > 0 ? string.Join(", ", details) : null;
+    }
+
+    private static string FormatDuration(int minutes) => minutes >= 60
+        ? $"{minutes / 60} h {minutes % 60} min"
+        : $"{minutes} min";
+
+    private string FormatTime(DateTimeOffset time) => time.ToString("d MMM, HH:mm", _culture);
+
+    private static CultureInfo GetCulture(string name)
+    {
+        try
+        {
+            return CultureInfo.GetCultureInfo(name);
+        }
+        catch (CultureNotFoundException)
+        {
+            return CultureInfo.InvariantCulture;
+        }
     }
 
     private BatteryLevel GetBatteryLevel(int? stateOfCharge) => stateOfCharge switch

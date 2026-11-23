@@ -1,5 +1,4 @@
 @using Fleet.Web.Website.FleetDashboard
-@using System.Globalization
 @using Microsoft.Extensions.Options
 @model VehicleCard
 @inject IOptions<FleetDashboardOptions> DashboardOptions
@@ -10,12 +9,15 @@
         ?? Url.Content("~/images/vehicle-placeholder.svg");
     var titleId = $"vehicle-{Model.Key:N}";
     var levelClass = Model.BatteryLevel.ToString().ToLowerInvariant();
-
-    string FormatDuration(int minutes) => minutes >= 60
-        ? $"{minutes / 60} h {minutes % 60} min"
-        : $"{minutes} min";
+    var text = Model.Text;
+    var hasStateOfCharge = Model.StateOfChargeInPercent.HasValue;
 }
 
+@*
+    data-field marks every value the live refresh updates in place (Client/src/dashboard/live-refresh.ts).
+    All parts are always rendered, hidden when empty, so a value that becomes known later has a place to go.
+    The texts come from VehicleCardText, which the refresh endpoint returns as well.
+*@
 <article class="vehicle-card vehicle-card--@levelClass@(Model.IsCharging ? " vehicle-card--charging" : "")"
          aria-labelledby="@titleId" data-vehicle-id="@Model.Key">
     <img class="vehicle-card__image" src="@imageUrl" alt="" width="640" height="360" loading="lazy" decoding="async" />
@@ -36,76 +38,46 @@
         </header>
 
         <div class="vehicle-card__battery">
-            @if (Model.StateOfChargeInPercent is { } stateOfCharge)
-            {
-                @* The meter carries the value for assistive technology; the bar is its styled, animated look. *@
-                <label class="visually-hidden" for="@titleId-battery">Battery</label>
-                <meter id="@titleId-battery" class="visually-hidden" min="0" max="100" low="@DashboardOptions.Value.LowBatteryThresholdInPercent" high="@DashboardOptions.Value.HighBatteryThresholdInPercent" optimum="100" value="@stateOfCharge">@stateOfCharge %</meter>
-                <span class="battery-bar" aria-hidden="true"><span class="battery-bar__fill" style="--fleet-soc: @(stateOfCharge)%"></span></span>
-                <p class="vehicle-card__charge">
-                    <strong>@stateOfCharge %</strong>
-                    @if (Model.BatteryLevel == BatteryLevel.Low)
-                    {
-                        <span class="vehicle-card__warning">Low battery</span>
-                    }
-                </p>
-            }
-            else
-            {
-                <p class="vehicle-card__charge">Battery level unknown</p>
-            }
+            @* The meter carries the value for assistive technology; the bar is its styled, animated look. *@
+            <label class="visually-hidden" for="@titleId-battery">Battery</label>
+            <meter id="@titleId-battery" class="visually-hidden" data-field="meter" hidden="@(!hasStateOfCharge)"
+                   min="0" max="100" low="@DashboardOptions.Value.LowBatteryThresholdInPercent" high="@DashboardOptions.Value.HighBatteryThresholdInPercent" optimum="100"
+                   value="@(Model.StateOfChargeInPercent ?? 0)">@text.StateOfCharge</meter>
+            <span class="battery-bar" aria-hidden="true" data-field="bar" hidden="@(!hasStateOfCharge)"><span class="battery-bar__fill" style="--fleet-soc: @(Model.StateOfChargeInPercent ?? 0)%"></span></span>
+            <p class="vehicle-card__charge">
+                <strong data-field="stateOfCharge">@text.StateOfCharge</strong>
+                <span class="vehicle-card__warning" data-field="lowWarning" hidden="@(Model.BatteryLevel != BatteryLevel.Low)">Low battery</span>
+            </p>
         </div>
 
         <dl class="vehicle-card__details">
             <div>
                 <dt>Range</dt>
-                <dd>@(Model.RemainingRangeInKm is { } range ? $"{range:N0} km" : "Unknown")</dd>
+                <dd data-field="range">@text.Range</dd>
             </div>
             <div>
                 <dt>Status</dt>
                 <dd>
-                    @(Model.ChargingStateLabel ?? "Unknown")
-                    @if (Model.IsCharging)
-                    {
-                        var details = new List<string>();
-                        if (Model.ChargePowerInKw is { } power) { details.Add($"{power.ToString("0.#", CultureInfo.CurrentCulture)} kW"); }
-                        if (Model.ChargeType is not null) { details.Add(Model.ChargeType); }
-                        if (Model.RemainingTimeToFullyChargedInMinutes is { } minutes) { details.Add($"full in {FormatDuration(minutes)}"); }
-                        if (details.Count > 0)
-                        {
-                            <span class="vehicle-card__charging-details">(@string.Join(", ", details))</span>
-                        }
-                    }
+                    <span data-field="status">@text.Status</span>
+                    <span class="vehicle-card__charging-details" data-field="chargingDetails" hidden="@(text.ChargingDetails is null)">@(text.ChargingDetails is null ? "" : $"({text.ChargingDetails})")</span>
                 </dd>
             </div>
             <div>
                 <dt>Location</dt>
-                <dd>@(Model.FormattedAddress ?? (Model.HasLocation ? "Address unknown" : "Unknown"))</dd>
+                <dd data-field="location">@text.Location</dd>
             </div>
-            @if (Model.MileageInKm is { } mileage)
-            {
-                <div>
-                    <dt>Mileage</dt>
-                    <dd>@mileage.ToString("N0") km</dd>
-                </div>
-            }
+            <div data-field="mileageRow" hidden="@(text.Mileage is null)">
+                <dt>Mileage</dt>
+                <dd data-field="mileage">@text.Mileage</dd>
+            </div>
         </dl>
 
-        @if (Model.HasLocation)
-        {
-            @* Shown by the scripts (Client/src/fleet.ts); it only works with the interactive map. *@
-            <button type="button" class="vehicle-card__show-on-map" data-show-on-map hidden>Show on map</button>
-        }
+        @* Shown by the scripts (Client/src/fleet.ts) when the car has a location; it only works with the interactive map. *@
+        <button type="button" class="vehicle-card__show-on-map" data-show-on-map hidden>Show on map</button>
 
         <p class="vehicle-card__reported">
-            @if (Model.ReportedAt is { } reportedAt)
-            {
-                <text>Reported <time datetime="@reportedAt.ToString("O")">@reportedAt.ToString("d MMM, HH:mm")</time></text>
-            }
-            else
-            {
-                <text>Not reported yet</text>
-            }
+            <span data-field="reported" hidden="@(Model.ReportedAt is null)">Reported <time data-field="reportedAt" data-relative datetime="@Model.ReportedAt?.ToString("O")">@text.ReportedAt</time></span>
+            <span data-field="notReported" hidden="@(Model.ReportedAt is not null)">Not reported yet</span>
         </p>
     </div>
 </article>

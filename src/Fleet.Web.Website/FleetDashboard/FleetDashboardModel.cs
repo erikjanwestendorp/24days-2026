@@ -5,6 +5,9 @@ namespace Fleet.Web.Website.FleetDashboard;
 /// </summary>
 public sealed record FleetDashboardModel
 {
+    /// <summary>Key of the Fleet page; identifies it to the live refresh endpoint.</summary>
+    public Guid FleetKey { get; init; }
+
     public required FleetSummary Summary { get; init; }
 
     /// <summary>The cars, ordered by name.</summary>
@@ -31,4 +34,7 @@ public sealed record FleetSummary
 
     /// <summary>The most recent moment a car reported its state, in the dashboard's time zone.</summary>
     public DateTimeOffset? LastReportedAt { get; init; }
+
+    /// <summary><see cref="LastReportedAt"/> as display text, e.g. "24 Nov, 09:30".</summary>
+    public string? LastReportedAtText { get; init; }
 }

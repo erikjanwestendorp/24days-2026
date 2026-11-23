@@ -162,8 +162,9 @@ export class FleetMap extends LitElement {
   /**
    * Shows only the markers of these vehicles (null: all) and fits the map to them; used by the filters.
    * A selected vehicle that is filtered out is deselected.
+   * @param options.fit fit the map to the visible markers (default); the live refresh passes false.
    */
-  showOnly(ids: ReadonlySet<string> | null): void {
+  showOnly(ids: ReadonlySet<string> | null, { fit = true }: { fit?: boolean } = {}): void {
     this.#visibleIds = ids;
     for (const [id, entry] of this.#markers) {
       entry.element.classList.toggle('fleet-marker--hidden', !this.#isVisible(id));
@@ -172,6 +173,10 @@ export class FleetMap extends LitElement {
     if (this.#selectedId && !this.#isVisible(this.#selectedId)) {
       this.#selectedId = null;
       this.#popup?.remove();
+    }
+
+    if (!fit) {
+      return;
     }
 
     const bounds = getBounds([...this.#markers.values()].filter((e) => this.#isVisible(e.vehicle.id)).map((e) => e.vehicle));

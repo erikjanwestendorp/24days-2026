@@ -122,3 +122,51 @@
     white-space: nowrap;
   }
 }
+
+/* Live refresh: a short highlight on what changed */
+.vehicle-card--updated {
+  animation: fleet-updated 1.6s ease-out;
+}
+
+.fleet-summary__value--updated {
+  animation: fleet-updated-text 1.6s ease-out;
+}
+
+@keyframes fleet-updated {
+  from { box-shadow: 0 0 0 3px var(--fleet-accent), var(--fleet-shadow); }
+  to { box-shadow: 0 0 0 3px transparent, var(--fleet-shadow); }
+}
+
+@keyframes fleet-updated-text {
+  from { color: var(--fleet-accent); }
+}
+
+/* Cars were added or removed: offer a reload */
+.fleet-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  background: var(--fleet-accent-soft);
+  border: 1px solid var(--fleet-accent);
+  border-radius: var(--fleet-radius-small);
+}
+
+.fleet-notice__button {
+  padding: 0.375rem 0.875rem;
+  background: var(--fleet-accent);
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  font: 600 0.875rem/1.2 var(--fleet-font);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vehicle-card--updated,
+  .fleet-summary__value--updated {
+    animation: none;
+  }
+}

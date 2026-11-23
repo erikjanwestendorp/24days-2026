@@ -14,6 +14,19 @@ export interface FleetSummary {
   averageStateOfChargeInPercent?: number;
   totalRemainingRangeInKm: number;
   lastReportedAt?: string;
+  /** lastReportedAt as display text, e.g. "24 Nov, 09:30". */
+  lastReportedAtText?: string;
+}
+
+/** Display text of a vehicle card, formatted by the server (VehicleCardText). */
+export interface FleetVehicleText {
+  stateOfCharge: string;
+  range: string;
+  status: string;
+  chargingDetails?: string;
+  location: string;
+  mileage?: string;
+  reportedAt?: string;
 }
 
 export interface FleetVehicle {
@@ -34,6 +47,7 @@ export interface FleetVehicle {
   formattedAddress?: string;
   /** ISO 8601 with offset. */
   reportedAt?: string;
+  text: FleetVehicleText;
 }
 
 export interface FleetData {
@@ -41,17 +55,25 @@ export interface FleetData {
   vehicles: FleetVehicle[];
 }
 
-/** Returns the page's dashboard data, or null when the page has none or it cannot be read. */
-export function readFleetData(root: ParentNode = document): FleetData | null {
-  const element = root.querySelector<HTMLScriptElement>('script#fleet-data[type="application/json"]');
-  if (!element?.textContent) {
-    return null;
-  }
+const DataSelector = 'script#fleet-data[type="application/json"]';
 
+/** URL of the live refresh endpoint for this page's data, or null when the page has none. */
+export function getFleetEndpoint(root: ParentNode = document): string | null {
+  return root.querySelector<HTMLScriptElement>(DataSelector)?.dataset.endpoint || null;
+}
+
+/** Parses dashboard data (the JSON island or an endpoint response); null when it is not dashboard data. */
+export function parseFleetData(json: string): FleetData | null {
   try {
-    const data = JSON.parse(element.textContent) as Partial<FleetData>;
+    const data = JSON.parse(json) as Partial<FleetData>;
     return data.summary && Array.isArray(data.vehicles) ? (data as FleetData) : null;
   } catch {
     return null;
   }
+}
+
+/** Returns the page's dashboard data, or null when the page has none or it cannot be read. */
+export function readFleetData(root: ParentNode = document): FleetData | null {
+  const element = root.querySelector<HTMLScriptElement>(DataSelector);
+  return element?.textContent ? parseFleetData(element.textContent) : null;
 }

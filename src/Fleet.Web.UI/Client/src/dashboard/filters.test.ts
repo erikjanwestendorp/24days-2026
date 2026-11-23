@@ -8,6 +8,7 @@ const vehicle = (id: string, overrides: Partial<FleetVehicle> = {}): FleetVehicl
   name: `Car ${id}`,
   batteryLevel: 'high',
   isCharging: false,
+  text: { stateOfCharge: 'Battery level unknown', range: 'Unknown', status: 'Unknown', location: 'Unknown' },
   ...overrides,
 });
 
