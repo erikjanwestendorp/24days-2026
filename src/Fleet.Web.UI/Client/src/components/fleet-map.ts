@@ -54,6 +54,7 @@ export class FleetMap extends LitElement {
   #popup?: Popup;
   #markers = new Map<string, VehicleMarker>();
   #selectedId: string | null = null;
+  #visibleIds: ReadonlySet<string> | null = null;
 
   constructor() {
     super();
@@ -111,7 +112,8 @@ export class FleetMap extends LitElement {
       const map = new maplibre.Map({
         container: this.querySelector<HTMLElement>('.fleet-map__canvas')!,
         style: this.styleUrl,
-        bounds,
+        // Start on the filtered vehicles when a filter was already set (e.g. ?filter=charging).
+        bounds: getBounds(this.vehicles.filter((v) => this.#isVisible(v.id))) ?? bounds,
         fitBoundsOptions: { padding: 56, maxZoom: 14 },
         // One finger scrolls the page on touch screens; the map needs two (or Ctrl + scroll).
         cooperativeGestures: true,
@@ -155,6 +157,32 @@ export class FleetMap extends LitElement {
     this.#map.flyTo({ center: [entry.vehicle.longitude, entry.vehicle.latitude], zoom: Math.max(this.#map.getZoom(), 14) });
     this.#select(id, { notify: false });
     return true;
+  }
+
+  /**
+   * Shows only the markers of these vehicles (null: all) and fits the map to them; used by the filters.
+   * A selected vehicle that is filtered out is deselected.
+   */
+  showOnly(ids: ReadonlySet<string> | null): void {
+    this.#visibleIds = ids;
+    for (const [id, entry] of this.#markers) {
+      entry.element.classList.toggle('fleet-marker--hidden', !this.#isVisible(id));
+    }
+
+    if (this.#selectedId && !this.#isVisible(this.#selectedId)) {
+      this.#selectedId = null;
+      this.#popup?.remove();
+    }
+
+    const bounds = getBounds([...this.#markers.values()].filter((e) => this.#isVisible(e.vehicle.id)).map((e) => e.vehicle));
+    if (bounds && this.#map) {
+      // Camera animations honour prefers-reduced-motion.
+      this.#map.fitBounds(bounds, { padding: 56, maxZoom: 14 });
+    }
+  }
+
+  #isVisible(id: string): boolean {
+    return this.#visibleIds === null || this.#visibleIds.has(id);
   }
 
   #syncMarkers() {
@@ -209,7 +237,8 @@ export class FleetMap extends LitElement {
     // classList, not className: MapLibre adds its own classes to the element once it is a marker.
     element.classList.add('fleet-marker');
     element.classList.toggle('fleet-marker--charging', vehicle.isCharging);
-    element.classList.toggle('fleet-marker--low', isLowBattery(stateOfCharge));
+    element.classList.toggle('fleet-marker--low', isLowBattery(vehicle));
+    element.classList.toggle('fleet-marker--hidden', !this.#isVisible(vehicle.id));
     element.classList.toggle('fleet-marker--selected', vehicle.id === this.#selectedId);
     element.style.setProperty('--fleet-marker-color', getBatteryColor(stateOfCharge));
     element.setAttribute('aria-label', getMarkerLabel(vehicle));

@@ -92,6 +92,11 @@ fleet-map[hidden] {
   outline-offset: 2px;
 }
 
+/* Filtered out (the filters hide markers this way, because .fleet-marker sets display) */
+.fleet-marker--hidden {
+  display: none;
+}
+
 /* Charging: a pulse in the marker's colour */
 .fleet-marker--charging::before {
   content: "";

@@ -20,6 +20,9 @@ public sealed record FleetSummary
 
     public required int ChargingCount { get; init; }
 
+    /// <summary>Cars below the low battery threshold.</summary>
+    public required int LowBatteryCount { get; init; }
+
     /// <summary>Average state of charge, rounded; <c>null</c> when no car reported it.</summary>
     public int? AverageStateOfChargeInPercent { get; init; }
 

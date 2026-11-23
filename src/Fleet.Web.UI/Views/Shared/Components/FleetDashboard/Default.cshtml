@@ -2,22 +2,33 @@
 @model FleetDashboardModel
 @{
     var summary = Model.Summary;
+    string Cars(int count) => count == 1 ? "car" : "cars";
 }
 
+@* data-count-to: the scripts count these numbers up from zero (Client/src/dashboard/count-up.ts). *@
 <section class="fleet-summary" aria-labelledby="fleet-summary-title">
     <h2 id="fleet-summary-title" class="visually-hidden">Summary</h2>
     <dl class="fleet-summary__list">
         <div class="fleet-summary__item">
             <dt>Charging</dt>
-            <dd><span class="fleet-summary__value">@summary.ChargingCount</span> of @summary.VehicleCount @(summary.VehicleCount == 1 ? "car" : "cars")</dd>
+            <dd><span class="fleet-summary__value" data-count-to="@summary.ChargingCount">@summary.ChargingCount</span> of @summary.VehicleCount @Cars(summary.VehicleCount)</dd>
         </div>
         <div class="fleet-summary__item">
             <dt>Average charge</dt>
-            <dd><span class="fleet-summary__value">@(summary.AverageStateOfChargeInPercent?.ToString() ?? "–")</span>@(summary.AverageStateOfChargeInPercent.HasValue ? " %" : "")</dd>
+            <dd>
+                @if (summary.AverageStateOfChargeInPercent is { } average)
+                {
+                    <span class="fleet-summary__value" data-count-to="@average">@average</span><text> %</text>
+                }
+                else
+                {
+                    <span class="fleet-summary__value">–</span>
+                }
+            </dd>
         </div>
         <div class="fleet-summary__item">
             <dt>Total range</dt>
-            <dd><span class="fleet-summary__value">@summary.TotalRemainingRangeInKm.ToString("N0")</span> km</dd>
+            <dd><span class="fleet-summary__value" data-count-to="@summary.TotalRemainingRangeInKm">@summary.TotalRemainingRangeInKm.ToString("N0")</span> km</dd>
         </div>
         <div class="fleet-summary__item">
             <dt>Last update</dt>
@@ -50,10 +61,32 @@
     }
     else
     {
-        <ul class="fleet-vehicles__list" role="list">
+        @* Filters only work with JavaScript, so they are hidden until the scripts show them (Client/src/dashboard/filter-controller.ts). *@
+        <fieldset class="fleet-filters" data-fleet-filters hidden>
+            <legend class="fleet-filters__legend">Show</legend>
+            <div class="fleet-filters__options">
+                <label class="fleet-filter">
+                    <input type="radio" name="fleet-filter" value="all" checked />
+                    <span>All</span> <span class="fleet-filter__count">@summary.VehicleCount</span>
+                </label>
+                <label class="fleet-filter">
+                    <input type="radio" name="fleet-filter" value="charging" />
+                    <span>Charging</span> <span class="fleet-filter__count">@summary.ChargingCount</span>
+                </label>
+                <label class="fleet-filter">
+                    <input type="radio" name="fleet-filter" value="low" />
+                    <span>Low battery</span> <span class="fleet-filter__count">@summary.LowBatteryCount</span>
+                </label>
+            </div>
+        </fieldset>
+        <p class="visually-hidden" role="status" data-fleet-filter-status></p>
+        <p class="fleet-vehicles__empty" data-fleet-no-match hidden>No cars match this filter.</p>
+
+        @* On small screens the cards scroll sideways (CSS scroll snapping); tabindex makes that list scrollable by keyboard. *@
+        <ul class="fleet-vehicles__list" role="list" tabindex="0" aria-label="Vehicles, @Model.Vehicles.Count @Cars(Model.Vehicles.Count)">
             @foreach (var vehicle in Model.Vehicles)
             {
-                <li>
+                <li class="fleet-vehicles__item" data-vehicle-item="@vehicle.Key">
                     <partial name="~/Views/Partials/Fleet/_VehicleCard.cshtml" model="vehicle" />
                 </li>
             }
@@ -61,5 +94,5 @@
     }
 </section>
 
-@* Data for the interactive map and live refresh (US7/US9). No VIN; angle brackets are escaped by the serializer. *@
+@* Data for the interactive map, the filters and live refresh. No VIN; angle brackets are escaped by the serializer. *@
 <script type="application/json" id="fleet-data">@Html.Raw(FleetDashboardJson.Serialize(Model))</script>

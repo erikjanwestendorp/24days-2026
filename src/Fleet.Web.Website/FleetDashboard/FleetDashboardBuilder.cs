@@ -45,6 +45,7 @@ public sealed class FleetDashboardBuilder
             {
                 VehicleCount = cards.Count,
                 ChargingCount = cards.Count(c => c.IsCharging),
+                LowBatteryCount = cards.Count(c => c.BatteryLevel == BatteryLevel.Low),
                 AverageStateOfChargeInPercent = statesOfCharge.Count > 0
                     ? (int)Math.Round(statesOfCharge.Average(), MidpointRounding.AwayFromZero)
                     : null,

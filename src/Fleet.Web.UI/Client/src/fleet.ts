@@ -3,10 +3,14 @@
  *
  * The page is fully usable without JavaScript; everything here is progressive enhancement:
  * - the interactive map (<fleet-map>), placed by the server between the summary and the vehicle cards;
- * - "Show on map" on each vehicle card, and highlighting the card of a marker chosen on the map.
+ * - "Show on map" on each vehicle card, and highlighting the card of a marker chosen on the map;
+ * - the filters (all, charging, low battery) and the count-up of the summary numbers.
  */
 import './styles/fleet-map.css';
+import './styles/dashboard.css';
 import './components/fleet-map.ts';
+import { countUp } from './dashboard/count-up.ts';
+import { connectFilters } from './dashboard/filter-controller.ts';
 import { readFleetData } from './fleet-data.ts';
 
 const data = readFleetData();
@@ -14,10 +18,15 @@ const data = readFleetData();
 // Lets CSS tell an enhanced page apart from the server-rendered one.
 document.documentElement.classList.add('fleet-js');
 
+countUp();
+
 const map = document.querySelector('fleet-map');
 if (data && map) {
   map.vehicles = data.vehicles;
   connectCardsToMap(map);
+}
+if (data) {
+  connectFilters({ vehicles: data.vehicles, map });
 }
 
 function connectCardsToMap(fleetMap: HTMLElementTagNameMap['fleet-map']) {

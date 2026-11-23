@@ -132,6 +132,7 @@ public class FleetDashboardBuilderTests
         {
             Assert.That(model.Summary.VehicleCount, Is.EqualTo(3));
             Assert.That(model.Summary.ChargingCount, Is.EqualTo(1));
+            Assert.That(model.Summary.LowBatteryCount, Is.EqualTo(1), "Elroq at 15 %");
             Assert.That(model.Summary.AverageStateOfChargeInPercent, Is.EqualTo(41), "(66 + 15) / 2 = 40.5, rounded away from zero");
             Assert.That(model.Summary.TotalRemainingRangeInKm, Is.EqualTo(320));
             Assert.That(model.Summary.LastReportedAt, Is.EqualTo(new DateTimeOffset(2026, 11, 22, 18, 5, 0, TimeSpan.Zero)));
@@ -207,6 +208,7 @@ public class FleetDashboardBuilderTests
             Assert.That(vehicle.GetProperty("latitude").GetDecimal(), Is.EqualTo(52.090737m));
             Assert.That(vehicle.TryGetProperty("remainingRangeInKm", out _), Is.False, "unknown values are left out");
             Assert.That(JsonDocument.Parse(json).RootElement.GetProperty("summary").GetProperty("vehicleCount").GetInt32(), Is.EqualTo(1));
+            Assert.That(JsonDocument.Parse(json).RootElement.GetProperty("summary").GetProperty("lowBatteryCount").GetInt32(), Is.Zero);
         });
     }
 

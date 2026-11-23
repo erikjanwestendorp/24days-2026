@@ -181,14 +181,22 @@ The Fleet page shows every car with its battery, range, charging status and addr
 | `src/Fleet.Web.Website/FleetDashboard` | `FleetDashboardViewComponent` reads the published Vehicle children. `FleetDashboardBuilder` turns them into cards and a summary. |
 | `Views/Shared/Components/FleetDashboard/Default.cshtml` | The summary and the list of cards, plus the page data as JSON. |
 | `Views/Partials/Fleet/_VehicleCard.cshtml` | One vehicle card. |
-| `wwwroot/css/fleet.css` | Light, brand-neutral styling. Colours are CSS custom properties; status colours are used only for the battery level. |
+| `wwwroot/css/fleet.css` | Light, brand-neutral styling of the server-rendered page: a neutral grey palette and one accent colour (`--fleet-accent`), all as CSS custom properties. Status colours (`--fleet-battery-*`) are used only for the battery level. |
 
 All view files live under `src/Fleet.Web.UI/`. The templates are created in the backoffice (or through the Management API) and exported by uSync to `uSync/v17/Templates`. Umbraco names the files after the template alias, so keep them lower case: Linux file systems are case-sensitive.
 
-- **Summary:** how many cars are charging, the average state of charge, the total remaining range, and when a car last reported its state. Averages and totals only count cars that reported the value.
+- **Summary:** how many cars are charging, the average state of charge, the total remaining range, and when a car last reported its state. Averages and totals only count cars that reported the value. With the scripts running, the numbers count up from zero on load.
 - **Unknown is not zero:** Label models return `0` for an empty value, so the builder checks `HasValue` first. An unknown value is shown as "Unknown", never as "0 km".
 - **Image:** the editor's `image` (cropped to 640×360), then `vehicleImageUrl`, then the generic `wwwroot/images/vehicle-placeholder.svg`.
-- **Battery:** a `<meter>` plus the percentage as text, so the level does not rely on colour. Below 20 % the card says "Low battery".
+- **Battery:** a bar in the battery colour, which fills up on load when the scripts run, plus the percentage as text, so the level does not rely on colour. A visually hidden `<meter>` carries the value for assistive technology. Below 20 % the card says "Low battery".
+- **Filters** (with the scripts running): *All*, *Charging* and *Low battery*, each with a count.
+  - They hide the cards and the map markers that do not match, and the map zooms to the rest.
+  - The filter is kept in the URL (`?filter=charging`), so a filtered view can be reloaded or shared.
+  - A live region announces the result, e.g. "Showing 2 of 5 cars: charging".
+  - The change is animated with the View Transitions API where the browser supports it.
+  - "Low battery" uses the battery level the server derived, so cards, filter and map always agree.
+- **Small screens:** the map comes first, the summary shows two tiles per row, and the cards scroll sideways with scroll snapping. The list can be focused, so it also scrolls by keyboard.
+- **Motion:** all animations (count-up, battery bars, filter transitions, the charging pulse, map camera moves) are switched off for visitors who prefer reduced motion.
 - **Charging state:** the manufacturer's code made readable (`READY_FOR_CHARGING` → "Ready for charging"). Only `CHARGING` counts as charging.
 - **Times:** snapshots are stored in UTC and shown in `Fleet:Dashboard:TimeZone`.
 - **Page data:** a `<script type="application/json" id="fleet-data">` element holds the summary and the vehicles for the interactive map and live refresh. It contains no VIN, and the serializer escapes `<` and `>`.

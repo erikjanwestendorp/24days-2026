@@ -38,8 +38,10 @@
         <div class="vehicle-card__battery">
             @if (Model.StateOfChargeInPercent is { } stateOfCharge)
             {
+                @* The meter carries the value for assistive technology; the bar is its styled, animated look. *@
                 <label class="visually-hidden" for="@titleId-battery">Battery</label>
-                <meter id="@titleId-battery" class="vehicle-card__meter" min="0" max="100" low="@DashboardOptions.Value.LowBatteryThresholdInPercent" high="@DashboardOptions.Value.HighBatteryThresholdInPercent" optimum="100" value="@stateOfCharge">@stateOfCharge %</meter>
+                <meter id="@titleId-battery" class="visually-hidden" min="0" max="100" low="@DashboardOptions.Value.LowBatteryThresholdInPercent" high="@DashboardOptions.Value.HighBatteryThresholdInPercent" optimum="100" value="@stateOfCharge">@stateOfCharge %</meter>
+                <span class="battery-bar" aria-hidden="true"><span class="battery-bar__fill" style="--fleet-soc: @(stateOfCharge)%"></span></span>
                 <p class="vehicle-card__charge">
                     <strong>@stateOfCharge %</strong>
                     @if (Model.BatteryLevel == BatteryLevel.Low)
