@@ -12,6 +12,12 @@ public sealed class FleetDashboardOptions
     /// </summary>
     public string TimeZone { get; set; } = "Europe/Amsterdam";
 
+    /// <summary>
+    /// Culture for numbers and dates on the dashboard. Fixed, so the page and the live refresh endpoint
+    /// (which has no page culture) format alike.
+    /// </summary>
+    public string Culture { get; set; } = "en-US";
+
     /// <summary>Below this state of charge (%) a car counts as low.</summary>
     public int LowBatteryThresholdInPercent { get; set; } = 20;
 

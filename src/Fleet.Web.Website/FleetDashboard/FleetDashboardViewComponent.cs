@@ -1,8 +1,5 @@
-using Fleet.Data.ContentTypes;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Core.Models.PublishedContent;
-using Umbraco.Cms.Core.Services.Navigation;
-using Umbraco.Extensions;
 
 namespace Fleet.Web.Website.FleetDashboard;
 
@@ -12,24 +9,10 @@ namespace Fleet.Web.Website.FleetDashboard;
 /// </summary>
 public sealed class FleetDashboardViewComponent : ViewComponent
 {
-    private readonly FleetDashboardBuilder _builder;
-    private readonly IDocumentNavigationQueryService _navigationQueryService;
-    private readonly IPublishedContentStatusFilteringService _publishedStatusFilteringService;
+    private readonly FleetDashboardService _dashboardService;
 
-    public FleetDashboardViewComponent(
-        FleetDashboardBuilder builder,
-        IDocumentNavigationQueryService navigationQueryService,
-        IPublishedContentStatusFilteringService publishedStatusFilteringService)
-    {
-        _builder = builder;
-        _navigationQueryService = navigationQueryService;
-        _publishedStatusFilteringService = publishedStatusFilteringService;
-    }
+    public FleetDashboardViewComponent(FleetDashboardService dashboardService) => _dashboardService = dashboardService;
 
     /// <param name="fleet">The Fleet page.</param>
-    public IViewComponentResult Invoke(IPublishedContent fleet)
-    {
-        var vehicles = fleet.Children<Vehicle>(_navigationQueryService, _publishedStatusFilteringService) ?? [];
-        return View(_builder.Build(vehicles));
-    }
+    public IViewComponentResult Invoke(IPublishedContent fleet) => View(_dashboardService.GetDashboard(fleet));
 }

@@ -4,6 +4,10 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Pipeline filters (output caching of the live refresh endpoint). -->
+    <PackageReference Include="Umbraco.Cms.Web.Common" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Fleet.Core\Fleet.Core.csproj" />
     <ProjectReference Include="..\Fleet.Data\Fleet.Data.csproj" />
   </ItemGroup>

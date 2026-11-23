@@ -5,20 +5,21 @@
     string Cars(int count) => count == 1 ? "car" : "cars";
 }
 
-@* data-count-to: the scripts count these numbers up from zero (Client/src/dashboard/count-up.ts). *@
+@* data-count-to: the scripts count these numbers up from zero (Client/src/dashboard/count-up.ts).
+   data-summary: the live refresh updates these values (Client/src/dashboard/live-refresh.ts). *@
 <section class="fleet-summary" aria-labelledby="fleet-summary-title">
     <h2 id="fleet-summary-title" class="visually-hidden">Summary</h2>
     <dl class="fleet-summary__list">
         <div class="fleet-summary__item">
             <dt>Charging</dt>
-            <dd><span class="fleet-summary__value" data-count-to="@summary.ChargingCount">@summary.ChargingCount</span> of @summary.VehicleCount @Cars(summary.VehicleCount)</dd>
+            <dd><span class="fleet-summary__value" data-summary="chargingCount" data-count-to="@summary.ChargingCount">@summary.ChargingCount</span> of @summary.VehicleCount @Cars(summary.VehicleCount)</dd>
         </div>
         <div class="fleet-summary__item">
             <dt>Average charge</dt>
             <dd>
                 @if (summary.AverageStateOfChargeInPercent is { } average)
                 {
-                    <span class="fleet-summary__value" data-count-to="@average">@average</span><text> %</text>
+                    <span class="fleet-summary__value" data-summary="averageStateOfChargeInPercent" data-count-to="@average">@average</span><text> %</text>
                 }
                 else
                 {
@@ -28,14 +29,14 @@
         </div>
         <div class="fleet-summary__item">
             <dt>Total range</dt>
-            <dd><span class="fleet-summary__value" data-count-to="@summary.TotalRemainingRangeInKm">@summary.TotalRemainingRangeInKm.ToString("N0")</span> km</dd>
+            <dd><span class="fleet-summary__value" data-summary="totalRemainingRangeInKm" data-count-to="@summary.TotalRemainingRangeInKm">@summary.TotalRemainingRangeInKm.ToString("N0")</span> km</dd>
         </div>
         <div class="fleet-summary__item">
             <dt>Last update</dt>
             <dd>
                 @if (summary.LastReportedAt is { } lastReportedAt)
                 {
-                    <time class="fleet-summary__value" datetime="@lastReportedAt.ToString("O")">@lastReportedAt.ToString("d MMM, HH:mm")</time>
+                    <time class="fleet-summary__value" data-summary="lastReportedAt" data-relative datetime="@lastReportedAt.ToString("O")">@summary.LastReportedAtText</time>
                 }
                 else
                 {
@@ -67,15 +68,15 @@
             <div class="fleet-filters__options">
                 <label class="fleet-filter">
                     <input type="radio" name="fleet-filter" value="all" checked />
-                    <span>All</span> <span class="fleet-filter__count">@summary.VehicleCount</span>
+                    <span>All</span> <span class="fleet-filter__count" data-filter-count="all">@summary.VehicleCount</span>
                 </label>
                 <label class="fleet-filter">
                     <input type="radio" name="fleet-filter" value="charging" />
-                    <span>Charging</span> <span class="fleet-filter__count">@summary.ChargingCount</span>
+                    <span>Charging</span> <span class="fleet-filter__count" data-filter-count="charging">@summary.ChargingCount</span>
                 </label>
                 <label class="fleet-filter">
                     <input type="radio" name="fleet-filter" value="low" />
-                    <span>Low battery</span> <span class="fleet-filter__count">@summary.LowBatteryCount</span>
+                    <span>Low battery</span> <span class="fleet-filter__count" data-filter-count="low">@summary.LowBatteryCount</span>
                 </label>
             </div>
         </fieldset>
@@ -94,5 +95,6 @@
     }
 </section>
 
-@* Data for the interactive map, the filters and live refresh. No VIN; angle brackets are escaped by the serializer. *@
-<script type="application/json" id="fleet-data">@Html.Raw(FleetDashboardJson.Serialize(Model))</script>
+@* Data for the interactive map, the filters and live refresh. No VIN; angle brackets are escaped by the serializer.
+   data-endpoint: where the live refresh fetches the same data again (FleetVehiclesController). *@
+<script type="application/json" id="fleet-data" data-endpoint="@FleetVehiclesController.GetUrl(Model.FleetKey)">@Html.Raw(FleetDashboardJson.Serialize(Model))</script>

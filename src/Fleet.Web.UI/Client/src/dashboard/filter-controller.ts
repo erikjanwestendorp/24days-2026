@@ -4,51 +4,67 @@
  * - Hides the cards and markers that do not match, and fits the map to the rest.
  * - Announces the result in a live region, and animates the change with the View Transitions API
  *   where available, unless the visitor prefers reduced motion.
+ * - Takes new data from the live refresh: the counts and the visible cards follow, the map is not moved.
  */
 import type { FleetVehicle } from '../fleet-data.ts';
-import { describeResult, FilterParameter, getVisibleIds, parseFilter, type FleetFilter } from './filters.ts';
+import { describeResult, FilterParameter, FleetFilters, getVisibleIds, parseFilter, type FleetFilter } from './filters.ts';
 
 interface FilterControllerOptions {
   vehicles: readonly FleetVehicle[];
   map: HTMLElementTagNameMap['fleet-map'] | null;
 }
 
-export function connectFilters({ vehicles, map }: FilterControllerOptions): void {
+export interface FilterController {
+  /** New data from the live refresh. */
+  setVehicles(vehicles: readonly FleetVehicle[]): void;
+}
+
+export function connectFilters({ vehicles, map }: FilterControllerOptions): FilterController | null {
   const fieldset = document.querySelector<HTMLFieldSetElement>('[data-fleet-filters]');
   if (!fieldset) {
-    return;
+    return null;
   }
 
   const status = document.querySelector<HTMLElement>('[data-fleet-filter-status]');
   const noMatch = document.querySelector<HTMLElement>('[data-fleet-no-match]');
   const items = [...document.querySelectorAll<HTMLElement>('[data-vehicle-item]')];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let current: FleetFilter = parseFilter(new URL(location.href).searchParams.get(FilterParameter));
+  let data = vehicles;
 
   // Every card needs its own view-transition-name to move smoothly between positions.
   for (const item of items) {
     item.style.setProperty('view-transition-name', `vehicle-${item.dataset.vehicleItem}`);
   }
 
-  const apply = (filter: FleetFilter, { announce }: { announce: boolean }) => {
-    const visible = getVisibleIds(vehicles, filter);
+  const apply = ({ announce, fitMap }: { announce: boolean; fitMap: boolean }) => {
+    const visible = getVisibleIds(data, current);
     for (const item of items) {
       item.hidden = !visible.has(item.dataset.vehicleItem ?? '');
     }
     if (noMatch) {
       noMatch.hidden = visible.size > 0;
     }
-    map?.showOnly(filter === 'all' ? null : visible);
+    map?.showOnly(current === 'all' ? null : visible, { fit: fitMap });
     if (announce && status) {
-      status.textContent = describeResult(visible.size, vehicles.length, filter);
+      status.textContent = describeResult(visible.size, data.length, current);
     }
   };
 
-  const initial = parseFilter(new URL(location.href).searchParams.get(FilterParameter));
-  const radio = fieldset.querySelector<HTMLInputElement>(`input[name="fleet-filter"][value="${initial}"]`);
+  const updateCounts = () => {
+    for (const filter of FleetFilters) {
+      const count = fieldset.querySelector<HTMLElement>(`[data-filter-count="${filter}"]`);
+      if (count) {
+        count.textContent = String(getVisibleIds(data, filter).size);
+      }
+    }
+  };
+
+  const radio = fieldset.querySelector<HTMLInputElement>(`input[name="fleet-filter"][value="${current}"]`);
   if (radio) {
     radio.checked = true;
   }
-  apply(initial, { announce: false });
+  apply({ announce: false, fitMap: true });
   fieldset.hidden = false;
 
   fieldset.addEventListener('change', (event) => {
@@ -57,19 +73,27 @@ export function connectFilters({ vehicles, map }: FilterControllerOptions): void
       return;
     }
 
-    const filter = parseFilter(input.value);
+    current = parseFilter(input.value);
     const url = new URL(location.href);
-    if (filter === 'all') {
+    if (current === 'all') {
       url.searchParams.delete(FilterParameter);
     } else {
-      url.searchParams.set(FilterParameter, filter);
+      url.searchParams.set(FilterParameter, current);
     }
     history.replaceState(history.state, '', url);
 
     if (document.startViewTransition && !reducedMotion.matches) {
-      document.startViewTransition(() => apply(filter, { announce: true }));
+      document.startViewTransition(() => apply({ announce: true, fitMap: true }));
     } else {
-      apply(filter, { announce: true });
+      apply({ announce: true, fitMap: true });
     }
   });
+
+  return {
+    setVehicles(next) {
+      data = next;
+      updateCounts();
+      apply({ announce: false, fitMap: false });
+    },
+  };
 }

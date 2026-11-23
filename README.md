@@ -178,7 +178,7 @@ The Fleet page shows every car with its battery, range, charging status and addr
 |---|---|
 | `Views/layout.cshtml` | Umbraco template **Layout**: the HTML shell, with the stylesheet and the optional `Head` and `Scripts` sections. |
 | `Views/fleet.cshtml` | Umbraco template **Fleet** (master: Layout), the default and only allowed template of `fleet`. Renders the `FleetDashboard` view component. |
-| `src/Fleet.Web.Website/FleetDashboard` | `FleetDashboardViewComponent` reads the published Vehicle children. `FleetDashboardBuilder` turns them into cards and a summary. |
+| `src/Fleet.Web.Website/FleetDashboard` | `FleetDashboardService` reads the published Vehicle children; `FleetDashboardBuilder` turns them into cards, a summary and their display texts. Used by `FleetDashboardViewComponent` (the page) and `FleetVehiclesController` (live refresh). |
 | `Views/Shared/Components/FleetDashboard/Default.cshtml` | The summary and the list of cards, plus the page data as JSON. |
 | `Views/Partials/Fleet/_VehicleCard.cshtml` | One vehicle card. |
 | `wwwroot/css/fleet.css` | Light, brand-neutral styling of the server-rendered page: a neutral grey palette and one accent colour (`--fleet-accent`), all as CSS custom properties. Status colours (`--fleet-battery-*`) are used only for the battery level. |
@@ -196,6 +196,13 @@ All view files live under `src/Fleet.Web.UI/`. The templates are created in the 
   - The change is animated with the View Transitions API where the browser supports it.
   - "Low battery" uses the battery level the server derived, so cards, filter and map always agree.
 - **Small screens:** the map comes first, the summary shows two tiles per row, and the cards scroll sideways with scroll snapping. The list can be focused, so it also scrolls by keyboard.
+- **Live refresh** (with the scripts running):
+  - Every minute, while the tab is visible, the page fetches `GET /api/fleet/vehicles?fleet={key}`. That is the same JSON as the page data, read from published content; no manufacturer API is called. When the tab becomes visible again after a while, it fetches right away.
+  - Changed cards, the summary, the map markers and the filter counts are updated in place, and changed cards are briefly highlighted.
+  - The display texts ("268 km", "7.2 kW, AC, full in 1 h 35 min") come formatted from the server, so the updated cards look exactly like the rendered ones. The card markup has a `data-field` for every value, and every part is always rendered (hidden when empty).
+  - When cars are added or removed, a notice offers a reload, because their cards come from the server.
+  - "Last update" and "Reported" show relative times ("5 minutes ago") that keep ticking; the absolute time is the tooltip. Without JavaScript the absolute time stays.
+  - The endpoint is output-cached for 60 seconds per Fleet page, and the cache is cleared as soon as a Fleet or Vehicle node is published or unpublished. A new snapshot therefore shows on the next poll, within about a minute. The cache is in memory per instance, so on a load-balanced site other instances catch up when their copy expires.
 - **Motion:** all animations (count-up, battery bars, filter transitions, the charging pulse, map camera moves) are switched off for visitors who prefer reduced motion.
 - **Charging state:** the manufacturer's code made readable (`READY_FOR_CHARGING` → "Ready for charging"). Only `CHARGING` counts as charging.
 - **Times:** snapshots are stored in UTC and shown in `Fleet:Dashboard:TimeZone`.
@@ -215,10 +222,11 @@ Optional settings, under `Fleet:Dashboard` in appsettings:
 | Setting | Default | Meaning |
 |---|---|---|
 | `TimeZone` | `Europe/Amsterdam` | Time zone for the times on the page (IANA or Windows ID; falls back to UTC) |
+| `Culture` | `en-US` | Culture for numbers and dates, so the page and the live refresh endpoint format alike |
 | `LowBatteryThresholdInPercent` | `20` | Below this a car counts as low |
 | `HighBatteryThresholdInPercent` | `50` | From this a car counts as high |
 
-> The page shows exact locations. Before it goes live, it will be limited to logged-in fleet staff (member login). Until then, run it only locally.
+> The page and `/api/fleet/vehicles` show exact locations. Before they go live, both will be limited to logged-in fleet staff (member login). Until then, run them only locally.
 
 ### Front-end build (`src/Fleet.Web.UI/Client`)
 
