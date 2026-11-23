@@ -5,7 +5,7 @@ namespace Fleet.Automations.Skoda.Client.Models;
 
 public sealed record Charging(
     [property: JsonPropertyName("isVehicleInSavedLocation")] bool IsVehicleInSavedLocation,
-    [property: JsonPropertyName("status")] ChargingStatus Status,
+    [property: JsonPropertyName("status")] ChargingStatus? Status,
     [property: JsonPropertyName("settings")] ChargingSettings Settings,
     [property: JsonPropertyName("carCapturedTimestamp")] DateTimeOffset CarCapturedTimestamp)
 {

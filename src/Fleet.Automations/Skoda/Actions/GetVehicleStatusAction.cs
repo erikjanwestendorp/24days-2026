@@ -37,9 +37,9 @@ public class GetVehicleStatusAction(ActionInfrastructure infrastructure, ISkodaC
             Name = vehicle.Name,
             LicensePlate = vehicle.LicensePlate,
             MileageInKm = vehicle.Odometer?.MileageInKm,
-            StateOfChargeInPercent = vehicle.Charging?.Status.Battery.StateOfChargeInPercent,
-            RemainingCruisingRangeInMeters = vehicle.Charging?.Status.Battery.RemainingCruisingRangeInMeters,
-            ChargingState = vehicle.Charging?.Status.State,
+            StateOfChargeInPercent = vehicle.Charging?.Status?.Battery?.StateOfChargeInPercent,
+            RemainingCruisingRangeInMeters = vehicle.Charging?.Status?.Battery?.RemainingCruisingRangeInMeters,
+            ChargingState = vehicle.Charging?.Status?.State,
             AirConditioningState = vehicle.AirConditioning?.State,
             ParkingState = vehicle.ParkingPosition?.State,
             Latitude = vehicle.ParkingPosition?.GpsCoordinates?.Latitude,
@@ -52,7 +52,8 @@ public class GetVehicleStatusAction(ActionInfrastructure infrastructure, ISkodaC
             ChargeType = vehicle.Charging?.Status?.ChargeType,
             RemainingTimeToFullyChargedInMinutes = vehicle.Charging?.Status?.RemainingTimeToFullyChargedInMinutes,
             CarCapturedTimestamp = vehicle.Charging?.CarCapturedTimestamp ?? vehicle.Odometer?.CarCapturedTimestamp,
-            Errors = response.Errors
+            // The API leaves out "errors" (or sends null) when there are none.
+            Errors = (response.Errors ?? [])
                 .Select(x => new VehicleErrorOutput
                 {
                     Type = x.Type,
