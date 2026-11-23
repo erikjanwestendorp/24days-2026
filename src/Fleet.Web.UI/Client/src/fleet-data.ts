@@ -10,6 +10,7 @@ export type BatteryLevel = 'unknown' | 'low' | 'medium' | 'high';
 export interface FleetSummary {
   vehicleCount: number;
   chargingCount: number;
+  lowBatteryCount: number;
   averageStateOfChargeInPercent?: number;
   totalRemainingRangeInKm: number;
   lastReportedAt?: string;

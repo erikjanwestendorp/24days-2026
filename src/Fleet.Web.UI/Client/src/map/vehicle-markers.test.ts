@@ -69,10 +69,10 @@ describe('getBatteryColor', () => {
 });
 
 describe('isLowBattery', () => {
-  it('is below 20 %', () => {
-    assert.equal(isLowBattery(19), true);
-    assert.equal(isLowBattery(20), false);
-    assert.equal(isLowBattery(null), false);
+  it('follows the battery level from the server', () => {
+    assert.equal(isLowBattery(vehicle({ batteryLevel: 'low', stateOfChargeInPercent: 19 })), true);
+    assert.equal(isLowBattery(vehicle({ batteryLevel: 'medium', stateOfChargeInPercent: 20 })), false);
+    assert.equal(isLowBattery(vehicle({ batteryLevel: 'unknown' })), false);
   });
 });
 
@@ -81,7 +81,7 @@ describe('getMarkerLabel', () => {
     assert.equal(
       getMarkerLabel(vehicle({ licensePlate: 'AB-123-C', stateOfChargeInPercent: 66, isCharging: true })),
       'Enyaq, AB-123-C: 66 % battery, charging');
-    assert.equal(getMarkerLabel(vehicle({ stateOfChargeInPercent: 12 })), 'Enyaq: 12 % battery, low');
+    assert.equal(getMarkerLabel(vehicle({ stateOfChargeInPercent: 12, batteryLevel: 'low' })), 'Enyaq: 12 % battery, low');
     assert.equal(getMarkerLabel(vehicle()), 'Enyaq: battery level unknown');
   });
 });

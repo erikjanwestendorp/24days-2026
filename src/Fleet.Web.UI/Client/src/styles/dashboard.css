@@ -1,0 +1,124 @@
+/*
+  Filters and filter transitions. Only relevant with the scripts running, so this lives in the bundle;
+  it builds on the custom properties in wwwroot/css/fleet.css.
+*/
+.fleet-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: 0;
+}
+
+.fleet-filters[hidden] {
+  display: none;
+}
+
+.fleet-filters__legend {
+  float: left; /* puts the legend on the same line as the options */
+  margin-right: 0.25rem;
+  padding: 0;
+  color: var(--fleet-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fleet-filters__options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--fleet-surface);
+  border: 1px solid var(--fleet-border);
+  border-radius: 999px;
+  box-shadow: var(--fleet-shadow);
+}
+
+/* Segmented control: the native radio stays in place (visually hidden) for keyboard and screen readers */
+.fleet-filter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.875rem;
+  border-radius: 999px;
+  color: var(--fleet-text);
+  font-size: 0.925rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.fleet-filter input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.fleet-filter:hover {
+  background: var(--fleet-surface-muted);
+}
+
+.fleet-filter:has(input:checked) {
+  background: var(--fleet-accent);
+  color: #fff;
+}
+
+.fleet-filter:has(input:focus-visible) {
+  outline: 3px solid var(--fleet-accent);
+  outline-offset: 2px;
+}
+
+.fleet-filter__count {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  background: var(--fleet-surface-muted);
+  border-radius: 999px;
+  color: var(--fleet-text-muted);
+  font-size: 0.8rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.fleet-filter:has(input:checked) .fleet-filter__count {
+  background: rgb(0 0 0 / 22%);
+  color: #fff;
+}
+
+.fleet-vehicles__item[hidden] {
+  display: none;
+}
+
+/* Filter transitions (View Transitions API): cards fade and move into their new places */
+::view-transition-group(*) {
+  animation-duration: 350ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Small screens: keep the three options on one line */
+@media (max-width: 640px) {
+  .fleet-filters__options {
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+
+  .fleet-filter {
+    padding: 0.4rem 0.625rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+}

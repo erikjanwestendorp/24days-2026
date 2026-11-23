@@ -1,21 +1,34 @@
 /*
   Fleet dashboard: light and business-like, brand-neutral.
-  One accent colour; status colours only for the battery level. Restyle via the custom properties.
+  A neutral grey palette with one accent colour; status colours are used only for the battery level.
+  Restyle the whole dashboard through the custom properties below.
 */
 :root {
-    --fleet-bg: #f6f7f9;
+    /* Neutral palette */
+    --fleet-bg: #f5f6f8;
     --fleet-surface: #ffffff;
-    --fleet-text: #1f2328;
-    --fleet-text-muted: #5b636d;
-    --fleet-border: #e3e6ea;
-    --fleet-accent: #2563eb;
+    --fleet-surface-muted: #f0f2f5;
+    --fleet-text: #1d2127;
+    --fleet-text-muted: #59616b;
+    --fleet-border: #e2e5e9;
+
+    /* The one accent colour (links, focus, selection, active filter) */
+    --fleet-accent: #2457d6;
+    --fleet-accent-soft: #e8eefc;
+
+    /* Status colours: battery level only */
     --fleet-battery-high: #1a7f37;
-    --fleet-battery-medium: #b45309;
+    --fleet-battery-medium: #b25000;
     --fleet-battery-low: #c62828;
     --fleet-battery-unknown: #8c959f;
-    --fleet-radius: 12px;
-    --fleet-shadow: 0 1px 2px rgb(31 35 40 / 6%), 0 4px 12px rgb(31 35 40 / 6%);
+
+    --fleet-radius: 14px;
+    --fleet-radius-small: 8px;
+    --fleet-shadow: 0 1px 2px rgb(29 33 39 / 5%), 0 6px 16px rgb(29 33 39 / 6%);
+    --fleet-shadow-raised: 0 2px 4px rgb(29 33 39 / 6%), 0 12px 28px rgb(29 33 39 / 10%);
     --fleet-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --fleet-gutter: clamp(1rem, 4vw, 2rem);
+    --fleet-duration: 600ms;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -26,17 +39,25 @@ body {
     color: var(--fleet-text);
     font-family: var(--fleet-font);
     line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
 }
 
 main {
-    max-width: 1200px;
+    max-width: 1240px;
     margin: 0 auto;
-    padding: 2rem 1rem 3rem;
+    padding: clamp(1.5rem, 4vw, 3rem) var(--fleet-gutter) 4rem;
 }
 
-h1 { margin: 0 0 0.25rem; font-size: clamp(1.6rem, 3vw, 2.2rem); }
+h1 {
+    margin: 0 0 0.25rem;
+    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
 
-.fleet-intro { margin: 0 0 1.5rem; color: var(--fleet-text-muted); }
+.fleet-intro { margin: 0 0 2rem; color: var(--fleet-text-muted); font-size: 1.05rem; }
+
+:focus-visible { outline: 3px solid var(--fleet-accent); outline-offset: 2px; }
 
 .visually-hidden {
     position: absolute !important;
@@ -45,52 +66,74 @@ h1 { margin: 0 0 0.25rem; font-size: clamp(1.6rem, 3vw, 2.2rem); }
     clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-.skip-link { position: absolute; left: -999px; top: 0.5rem; padding: 0.5rem 1rem; background: var(--fleet-surface); color: var(--fleet-accent); }
+.skip-link { position: absolute; left: -999px; top: 0.5rem; padding: 0.5rem 1rem; background: var(--fleet-surface); color: var(--fleet-accent); border-radius: var(--fleet-radius-small); }
 .skip-link:focus { left: 0.5rem; z-index: 10; }
 
 /* Summary */
 .fleet-summary__list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 1rem;
     margin: 0 0 2rem;
 }
 
 .fleet-summary__item {
-    padding: 1rem 1.25rem;
+    padding: 1.125rem 1.25rem;
     background: var(--fleet-surface);
     border: 1px solid var(--fleet-border);
     border-radius: var(--fleet-radius);
+    box-shadow: var(--fleet-shadow);
 }
 
-.fleet-summary__item dt { color: var(--fleet-text-muted); font-size: 0.875rem; }
-.fleet-summary__item dd { margin: 0.25rem 0 0; }
-.fleet-summary__value { font-size: 1.6rem; font-weight: 650; color: var(--fleet-text); }
+.fleet-summary__item dt {
+    color: var(--fleet-text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.fleet-summary__item dd { margin: 0.375rem 0 0; color: var(--fleet-text-muted); }
+
+.fleet-summary__value {
+    color: var(--fleet-text);
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
 
 /* Vehicle cards */
 .fleet-vehicles__list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
     gap: 1.25rem;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.fleet-vehicles__empty { color: var(--fleet-text-muted); }
+.fleet-vehicles__list:focus-visible { outline-offset: 6px; border-radius: var(--fleet-radius); }
+
+.fleet-vehicles__empty { margin: 0 0 1rem; color: var(--fleet-text-muted); }
 
 .vehicle-card {
     --battery: var(--fleet-battery-unknown);
+    /* Contains the visually hidden <meter>: without a positioned ancestor it escapes the sideways
+       scrolling list on small screens and makes the whole page scroll horizontally. */
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
     overflow: hidden;
     background: var(--fleet-surface);
     border: 1px solid var(--fleet-border);
-    border-top: 4px solid var(--battery);
     border-radius: var(--fleet-radius);
     box-shadow: var(--fleet-shadow);
+    transition: box-shadow 200ms ease, transform 200ms ease;
 }
+
+.vehicle-card:hover { box-shadow: var(--fleet-shadow-raised); }
 
 .vehicle-card--high { --battery: var(--fleet-battery-high); }
 .vehicle-card--medium { --battery: var(--fleet-battery-medium); }
@@ -102,18 +145,19 @@ h1 { margin: 0 0 0.25rem; font-size: clamp(1.6rem, 3vw, 2.2rem); }
     height: auto;
     aspect-ratio: 16 / 9;
     object-fit: contain;
-    background: #f1f3f5;
+    background: linear-gradient(180deg, var(--fleet-surface-muted), var(--fleet-surface));
 }
 
-.vehicle-card__body { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem 1.25rem 1.25rem; flex: 1; }
+.vehicle-card__body { display: flex; flex-direction: column; gap: 0.875rem; padding: 1.125rem 1.25rem 1.25rem; flex: 1; }
 
-.vehicle-card__name { margin: 0; font-size: 1.2rem; }
-.vehicle-card__meta { margin: 0.125rem 0 0; color: var(--fleet-text-muted); font-size: 0.9rem; }
+.vehicle-card__name { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; }
+.vehicle-card__meta { margin: 0.25rem 0 0; color: var(--fleet-text-muted); font-size: 0.9rem; }
 
 .vehicle-card__plate {
     display: inline-block;
     margin-right: 0.375rem;
-    padding: 0 0.375rem;
+    padding: 0.05rem 0.4rem;
+    background: var(--fleet-surface-muted);
     border: 1px solid var(--fleet-border);
     border-radius: 4px;
     font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -121,14 +165,32 @@ h1 { margin: 0 0 0.25rem; font-size: clamp(1.6rem, 3vw, 2.2rem); }
     color: var(--fleet-text);
 }
 
-.vehicle-card__meter {
+/* Battery: a bar in the battery colour; the visually hidden <meter> carries the value */
+.battery-bar {
     display: block;
-    width: 100%;
-    height: 0.75rem;
+    height: 0.625rem;
+    overflow: hidden;
+    background: var(--fleet-surface-muted);
+    border-radius: 999px;
 }
 
-.vehicle-card__charge { display: flex; align-items: baseline; gap: 0.5rem; margin: 0.25rem 0 0; }
-.vehicle-card__charge strong { font-size: 1.4rem; color: var(--battery); }
+.battery-bar__fill {
+    display: block;
+    width: var(--fleet-soc, 0%);
+    height: 100%;
+    background: var(--battery);
+    border-radius: inherit;
+}
+
+/* With the scripts running, the bar fills up once on load */
+.fleet-js .battery-bar__fill { animation: fleet-battery-fill 1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes fleet-battery-fill {
+    from { width: 0; }
+}
+
+.vehicle-card__charge { display: flex; align-items: baseline; gap: 0.5rem; margin: 0.375rem 0 0; }
+.vehicle-card__charge strong { font-size: 1.5rem; color: var(--battery); font-variant-numeric: tabular-nums; }
 .vehicle-card__warning { color: var(--fleet-battery-low); font-weight: 600; font-size: 0.9rem; }
 
 .vehicle-card--charging .vehicle-card__charge strong::after { content: " ⚡" / ""; font-size: 1rem; /* decorative: the status text says "Charging" */ }
@@ -139,4 +201,36 @@ h1 { margin: 0 0 0.25rem; font-size: clamp(1.6rem, 3vw, 2.2rem); }
 .vehicle-card__details dd { margin: 0; }
 .vehicle-card__charging-details { color: var(--fleet-text-muted); }
 
-.vehicle-card__reported { margin: auto 0 0; color: var(--fleet-text-muted); font-size: 0.85rem; }
+.vehicle-card__reported { margin: auto 0 0; padding-top: 0.75rem; border-top: 1px solid var(--fleet-border); color: var(--fleet-text-muted); font-size: 0.85rem; }
+
+/* Small screens: the cards scroll sideways and snap into place */
+@media (max-width: 640px) {
+    .fleet-vehicles__list {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: 85%;
+        gap: 0.875rem;
+        margin: 0 calc(var(--fleet-gutter) * -1);
+        padding: 0.25rem var(--fleet-gutter) 1rem;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: var(--fleet-gutter);
+        scrollbar-width: thin;
+    }
+
+    .fleet-vehicles__item { scroll-snap-align: start; }
+
+    .fleet-summary__list { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+    .fleet-summary__item { padding: 0.875rem 1rem; }
+    .fleet-summary__value { font-size: 1.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

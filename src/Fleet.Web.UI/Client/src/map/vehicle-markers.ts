@@ -9,9 +9,6 @@ export type LocatedVehicle = FleetVehicle & { latitude: number; longitude: numbe
 /** [[west, south], [east, north]], the shape MapLibre's fitBounds takes. */
 export type Bounds = [[number, number], [number, number]];
 
-/** Below this state of charge (%) a marker shows a warning. Matches the server's default. */
-export const LowBatteryThresholdInPercent = 20;
-
 export function hasLocation(vehicle: FleetVehicle): vehicle is LocatedVehicle {
   return isCoordinate(vehicle.latitude, 90) && isCoordinate(vehicle.longitude, 180);
 }
@@ -49,15 +46,16 @@ export function getBatteryColor(stateOfCharge: number | null): string {
   return `hsl(${hue} 75% 38%)`;
 }
 
-export function isLowBattery(stateOfCharge: number | null): boolean {
-  return stateOfCharge !== null && stateOfCharge < LowBatteryThresholdInPercent;
+/** Uses the battery level the server derived from its threshold, so the map, the cards and the filter agree. */
+export function isLowBattery(vehicle: FleetVehicle): boolean {
+  return vehicle.batteryLevel === 'low';
 }
 
 /** Accessible name of a marker button, e.g. "Enyaq, AB-123-C: 66 % battery, charging". */
 export function getMarkerLabel(vehicle: FleetVehicle): string {
   const stateOfCharge = normalizeStateOfCharge(vehicle.stateOfChargeInPercent);
   const parts = [stateOfCharge === null ? 'battery level unknown' : `${stateOfCharge} % battery`];
-  if (isLowBattery(stateOfCharge)) {
+  if (isLowBattery(vehicle)) {
     parts.push('low');
   }
   if (vehicle.isCharging) {
