@@ -43,6 +43,41 @@
     <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
+  <!--
+    Front-end (src/Fleet.Web.UI/Client): a Vite project that builds into wwwroot/dist (ignored by git).
+    The .NET build never needs Node: without a build, the Fleet page simply renders without scripts.
+    Client/ is kept out of the default items, so node_modules is never treated as content or published;
+    the sources stay visible in the IDE as None items.
+  -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Client/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Client/**" Exclude="Client/node_modules/**" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <!--
+    On publish, build the front-end (npm ci + npm run build) and publish wwwroot/dist.
+    Requires Node (see Client/.nvmrc). Skip it with -p:SkipFrontendBuild=true, for example when a
+    pipeline builds the front-end in a separate step.
+  -->
+  <Target Name="PublishFrontend" AfterTargets="ComputeFilesToPublish" Condition="'$(SkipFrontendBuild)' != 'true'">
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)/Client" Command="npm ci --no-fund --no-audit" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)/Client" Command="npm run build" />
+    <ItemGroup>
+      <!-- Files of an older local build may already be in the list; replace them with this build. -->
+      <_FleetPreviousDistFiles Include="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('wwwroot/dist/'))" />
+      <ResolvedFileToPublish Remove="@(_FleetPreviousDistFiles)" />
+      <_FleetDistFiles Include="wwwroot/dist/**" />
+      <ResolvedFileToPublish Include="@(_FleetDistFiles->'%(FullPath)')">
+        <RelativePath>wwwroot/dist/%(RecursiveDir)%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <ProjectReference Include="..\Fleet.Web.Website\Fleet.Web.Website.csproj" />
     <ProjectReference Include="..\Fleet.Web.Backoffice\Fleet.Web.Backoffice.csproj" />

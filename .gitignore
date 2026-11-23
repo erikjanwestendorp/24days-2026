@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Front-end build output (src/Fleet.Web.UI/Client builds it with Vite)
+src/Fleet.Web.UI/wwwroot/dist/

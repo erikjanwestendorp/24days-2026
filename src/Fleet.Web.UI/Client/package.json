@@ -1,0 +1,22 @@
+{
+  "name": "fleet-client",
+  "private": true,
+  "type": "module",
+  "description": "Front-end of the Fleet dashboard: TypeScript, Lit and MapLibre GL, built with Vite into ../wwwroot/dist.",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite build --watch --mode development",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lit": "3.3.3",
+    "maplibre-gl": "6.17.0"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.3.6"
+  }
+}

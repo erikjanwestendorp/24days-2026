@@ -202,3 +202,35 @@ Optional settings, under `Fleet:Dashboard` in appsettings:
 | `HighBatteryThresholdInPercent` | `50` | From this a car counts as high |
 
 > The page shows exact locations. Before it goes live, it will be limited to logged-in fleet staff (member login). Until then, run it only locally.
+
+### Front-end build (`src/Fleet.Web.UI/Client`)
+
+The interactive parts of the Fleet page are TypeScript with [Lit](https://lit.dev) and [MapLibre GL](https://maplibre.org), built with [Vite](https://vite.dev) into `src/Fleet.Web.UI/wwwroot/dist` (ignored by git).
+
+- **Node:** 22.12 or later; `Client/.nvmrc` pins 24 (LTS).
+- **Without Node** the .NET solution still builds and runs. The Fleet page then renders without scripts, which it supports anyway.
+
+```sh
+cd src/Fleet.Web.UI/Client
+npm ci          # install the exact versions from package-lock.json
+npm run build   # type-check (tsc) and build into ../wwwroot/dist
+npm run dev     # rebuild on every change (development mode, with source maps)
+```
+
+`npm run dev` is a watching build rather than the Vite dev server: the site runs on HTTPS through IIS Express or Kestrel, and a separate HTTP dev server would mean mixed content and CORS. Reload the page after a change; the site picks up the new manifest without a restart.
+
+**How the page loads the bundle:** Vite writes a manifest (`wwwroot/dist/.vite/manifest.json`) that maps each entry to its hashed files. The `<vite-entry name="src/fleet.ts" />` tag helper (`src/Fleet.Web.Website/Frontend`) reads it and renders the stylesheets, module preloads and script. The Fleet template uses it in its `Head` section. Hashed file names make caching safe. When there is no build, the tag helper renders nothing; in Development it renders an HTML comment that says how to build.
+
+**The entry and the page data:**
+- `src/fleet.ts` is the entry. `src/fleet-data.ts` reads and types the page's JSON data (`#fleet-data`).
+- Keep its types in step with `FleetDashboardJson`.
+- New entries go into `build.rollupOptions.input` in `vite.config.ts`.
+
+**Publish:**
+- `dotnet publish` runs `npm ci` and `npm run build` and publishes `wwwroot/dist`, so the publishing machine needs Node.
+- To build the front-end in a separate pipeline step instead, pass `-p:SkipFrontendBuild=true` and make sure `wwwroot/dist` exists before publishing.
+
+**Package policy** (`Client/.npmrc`):
+- `save-exact`: exact versions, no ranges.
+- `engine-strict`: refuse an unsupported Node version.
+- `ignore-scripts`: dependencies may not run install scripts. None of the current packages need them; if one ever does, allow it explicitly.
