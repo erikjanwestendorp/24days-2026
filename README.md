@@ -52,6 +52,7 @@ Taken from the community project [Umbraco.Community.Automate](https://github.com
   - `chargePowerInKw`, `chargeType`, `remainingTimeToFullyChargedInMinutes`
   - `carCapturedTimestamp`: when the car last reported its state; taken from the charging data, or from the odometer if there is none
 - The API client, trimmed to `GetVehicleAsync`, plus the response models, options and composer.
+- Fleet fix (not in the community package): the action no longer fails when the API leaves out `errors` (or sends `null`), or the charging status or battery. Those values are then empty.
 - The `icon-skoda` backoffice icon, served from `/App_Plugins/FleetAutomations`.
 
 The aliases match the community package, so once it is published this folder can be removed in favour of the NuGet package without breaking existing connections and automations. The API base URL can be overridden with `Umbraco:Community:Automate:Skoda:BaseUrl`.

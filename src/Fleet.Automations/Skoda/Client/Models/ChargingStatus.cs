@@ -10,7 +10,7 @@ public sealed record ChargingStatus(
     [property: JsonPropertyName("fullyChargedAt")] DateTimeOffset FullyChargedAt,
     [property: JsonPropertyName("state")] string State,
     [property: JsonPropertyName("chargeType")] string ChargeType,
-    [property: JsonPropertyName("battery")] BatteryStatus Battery)
+    [property: JsonPropertyName("battery")] BatteryStatus? Battery)
 {
     [JsonExtensionData] public IDictionary<string, JsonElement>? AdditionalProperties { get; init; }
 }

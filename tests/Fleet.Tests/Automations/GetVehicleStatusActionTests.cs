@@ -133,6 +133,71 @@ public class GetVehicleStatusActionTests
         });
     }
 
+    // BUG-01: the API leaves out "errors" (or sends null) when there are none; the action failed with
+    // "Value cannot be null. (Parameter 'source')".
+    [TestCase("")]
+    [TestCase(""","errors": null""")]
+    public async Task ExecuteAsync_ResponseWithoutErrors_ReturnsAnEmptyErrorList(string errorsJson)
+    {
+        _client.Setup(c => c.GetVehicleAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Deserialize($$"""
+                { "vehicle": { "vin": "TMBJB9NY0RF000003", "name": "Enyaq", "licensePlate": "EF-789-G" }{{errorsJson}} }
+                """));
+
+        var result = await ExecuteAsync(new GetVehicleStatusSettings());
+        var output = (GetVehicleStatusOutput)result.OutputData!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(output.Vin, Is.EqualTo("TMBJB9NY0RF000003"));
+            Assert.That(output.Errors, Is.Empty);
+            Assert.That(output.VehicleImageUrl, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task ExecuteAsync_ChargingWithoutStatusOrBattery_LeavesBatteryAndChargingEmpty()
+    {
+        _client.Setup(c => c.GetVehicleAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Deserialize("""
+                {
+                  "vehicle": {
+                    "vin": "TMBJB9NY0RF000004",
+                    "name": "Enyaq",
+                    "charging": { "status": { "state": "READY_FOR_CHARGING" }, "carCapturedTimestamp": "2026-11-23T07:00:00Z" }
+                  }
+                }
+                """));
+
+        var output = (GetVehicleStatusOutput)(await ExecuteAsync(new GetVehicleStatusSettings())).OutputData!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(output.ChargingState, Is.EqualTo("READY_FOR_CHARGING"));
+            Assert.That(output.StateOfChargeInPercent, Is.Null);
+            Assert.That(output.RemainingCruisingRangeInMeters, Is.Null);
+            Assert.That(output.CarCapturedTimestamp, Is.EqualTo(DateTimeOffset.Parse("2026-11-23T07:00:00Z")));
+        });
+    }
+
+    [Test]
+    public async Task ExecuteAsync_ChargingWithoutStatus_LeavesChargingEmpty()
+    {
+        _client.Setup(c => c.GetVehicleAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Deserialize("""
+                { "vehicle": { "vin": "TMBJB9NY0RF000005", "name": "Enyaq", "charging": { "carCapturedTimestamp": "2026-11-23T07:00:00Z" } } }
+                """));
+
+        var output = (GetVehicleStatusOutput)(await ExecuteAsync(new GetVehicleStatusSettings())).OutputData!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(output.ChargingState, Is.Null);
+            Assert.That(output.StateOfChargeInPercent, Is.Null);
+            Assert.That(output.ChargeType, Is.Null);
+        });
+    }
+
     private static VehicleResponse Deserialize(string json)
         => JsonSerializer.Deserialize<VehicleResponse>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
 
