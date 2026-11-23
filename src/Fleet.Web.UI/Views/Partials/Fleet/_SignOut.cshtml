@@ -1,0 +1,6 @@
+@using Umbraco.Cms.Web.Website.Controllers
+@* Signs the member out and returns to the home page (which shows the login page again when it is protected). *@
+@using (Html.BeginUmbracoForm<UmbLoginStatusController>("HandleLogout", new { RedirectUrl = "/" }, new { @class = "sign-out" }))
+{
+    <button type="submit" class="sign-out__button">Sign out</button>
+}

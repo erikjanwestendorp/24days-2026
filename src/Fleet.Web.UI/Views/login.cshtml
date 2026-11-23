@@ -1,0 +1,72 @@
+﻿@using ContentModels = Fleet.Data.ContentTypes
+@using Fleet.Web.Website.FleetAccess
+@using Umbraco.Cms.Core.Security
+@using Umbraco.Cms.Web.Common.Models
+@using Umbraco.Cms.Web.Website.Controllers
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage<ContentModels.Login>
+@inject IMemberManager MemberManager
+@inject FleetAccessService FleetAccess
+@{
+    Layout = "layout.cshtml";
+
+    // Umbraco public access shows this page at the URL of the protected page, so after signing in the visitor
+    // stays there. Visited directly, the login page sends the visitor to the home page. The redirect URL is
+    // encrypted in the form's route string, so it cannot be changed into a link to another site.
+    var currentPath = Context.Request.Path.Value ?? "/";
+    var isLoginUrl = string.Equals(currentPath.TrimEnd('/'), Model.Url().TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
+    var redirectUrl = isLoginUrl ? "/" : currentPath;
+
+    var access = await FleetAccess.CheckAsync();
+    var loginModel = new LoginModel();
+    var errors = ViewData.ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Distinct().ToList();
+}
+
+<div class="login">
+    <h1>@Model.Name</h1>
+
+    @if (access == FleetAccessResult.Forbidden)
+    {
+        var member = await MemberManager.GetCurrentMemberAsync();
+        <p>You are signed in as <strong>@(member?.Name ?? member?.UserName)</strong>, but your account has no access to the fleet dashboard. Ask the fleet administrator for access.</p>
+        @await Html.PartialAsync("Fleet/_SignOut")
+    }
+    else if (access == FleetAccessResult.Allowed)
+    {
+        <p>You are signed in. <a href="@redirectUrl">Go to the fleet dashboard</a></p>
+    }
+    else
+    {
+        <p class="login__intro">Sign in with your fleet staff account to see where the cars are.</p>
+
+        using (Html.BeginUmbracoForm<UmbLoginController>("HandleLogin", new { RedirectUrl = redirectUrl }, new { @class = "login-form" }))
+        {
+            @if (errors.Count > 0)
+            {
+                <div class="login-form__errors" role="alert">
+                    <ul>
+                        @foreach (var error in errors)
+                        {
+                            <li>@error</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <div class="login-form__field">
+                <label asp-for="@loginModel.Username">Username <span class="login__hint">(usually your email address)</span></label>
+                <input asp-for="@loginModel.Username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+            </div>
+            <div class="login-form__field">
+                <label asp-for="@loginModel.Password">Password</label>
+                <input asp-for="@loginModel.Password" type="password" autocomplete="current-password" required />
+            </div>
+            <div class="login-form__check">
+                <input asp-for="@loginModel.RememberMe" type="checkbox" />
+                <label asp-for="@loginModel.RememberMe">Keep me signed in</label>
+            </div>
+            <button type="submit" class="login-form__submit">Sign in</button>
+        }
+
+        <p class="login__help">Forgot your password? Ask the fleet administrator to reset it.</p>
+    }
+</div>

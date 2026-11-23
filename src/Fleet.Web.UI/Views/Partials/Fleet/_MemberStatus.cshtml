@@ -1,0 +1,11 @@
+@using Umbraco.Cms.Core.Security
+@inject IMemberManager MemberManager
+@* The logged-in member and a sign out button; nothing for anonymous visitors. *@
+@if (MemberManager.IsLoggedIn())
+{
+    var member = await MemberManager.GetCurrentMemberAsync();
+    <header class="member-status">
+        <span class="member-status__name">Signed in as <strong>@(member?.Name ?? member?.UserName)</strong></span>
+        @await Html.PartialAsync("Fleet/_SignOut")
+    </header>
+}
