@@ -1,6 +1,6 @@
+using Fleet.Web.Website.FleetAccess;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.OutputCaching;
 
 namespace Fleet.Web.Website.FleetDashboard;
 
@@ -9,8 +9,14 @@ namespace Fleet.Web.Website.FleetDashboard;
 /// page's data island. It reads published content only and never calls a manufacturer's API.
 /// </summary>
 /// <remarks>
-/// Responses are output-cached for <see cref="FleetOutputCache.Duration"/> per Fleet page, and evicted as
-/// soon as a Fleet or Vehicle node is published (see <see cref="FleetOutputCacheEvictionHandler"/>).
+/// <para>
+/// The JSON holds the exact locations of the cars, so only fleet staff get it (<see cref="FleetAccessService"/>):
+/// 401 without a logged-in member, 403 for a member outside the fleet staff group. The check runs on every
+/// request; the response is never cached (an output cache would serve a cached response before the check).
+/// </para>
+/// <para>
+/// Building the model is cheap: it reads the in-memory published content cache.
+/// </para>
 /// </remarks>
 [ApiController]
 [Route(RoutePath)]
@@ -19,15 +25,30 @@ public sealed class FleetVehiclesController : ControllerBase
     public const string RoutePath = "api/fleet/vehicles";
 
     private readonly FleetDashboardService _dashboardService;
+    private readonly FleetAccessService _accessService;
 
-    public FleetVehiclesController(FleetDashboardService dashboardService) => _dashboardService = dashboardService;
+    public FleetVehiclesController(FleetDashboardService dashboardService, FleetAccessService accessService)
+    {
+        _dashboardService = dashboardService;
+        _accessService = accessService;
+    }
 
     [HttpGet]
-    [OutputCache(PolicyName = FleetOutputCache.PolicyName)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Get([FromQuery] Guid fleet)
     {
+        switch (await _accessService.CheckAsync())
+        {
+            case FleetAccessResult.NotLoggedIn:
+                return StatusCode(StatusCodes.Status401Unauthorized);
+            case FleetAccessResult.Forbidden:
+                return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
         var dashboard = fleet == Guid.Empty ? null : await _dashboardService.GetDashboardAsync(fleet);
         return dashboard is null
             ? NotFound()

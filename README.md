@@ -34,6 +34,15 @@ On the first run Umbraco installs unattended on a local SQLite database (`src/Fl
 
 > These are **local development credentials only**, intended solely for local development against a SQLite database. They may only appear in `src/Fleet.Web.UI/appsettings.Development.json` and this README. Never use them in `appsettings.json`, other appsettings files, pipelines or any shared environment.
 
+The Fleet page is for fleet staff only (see [Fleet staff login](#fleet-staff-login)). In Development the site creates a demo member in the **Wagenpark** group, to sign in on the front-end:
+
+| Setting (`Fleet:Access:DemoMember`) | Value |
+|---|---|
+| Email (also the username) | `member@example.com` |
+| Password | `0123456789` |
+
+> The same rule applies: **local development only**, configured in `src/Fleet.Web.UI/appsettings.Development.json` and documented here. The demo member is only created when the environment is Development.
+
 ### Umbraco Automate
 
 [Umbraco Automate](https://docs.umbraco.com/umbraco-automate) (`Umbraco.Automate` 17.x) is installed in `Fleet.Web.UI`. It registers itself automatically; no code changes are needed.
@@ -177,6 +186,7 @@ The Fleet page shows every car with its battery, range, charging status and addr
 | File | Purpose |
 |---|---|
 | `Views/layout.cshtml` | Umbraco template **Layout**: the HTML shell, with the stylesheet and the optional `Head` and `Scripts` sections. |
+| `Views/login.cshtml` | Umbraco template **Login**, see [Fleet staff login](#fleet-staff-login). |
 | `Views/fleet.cshtml` | Umbraco template **Fleet** (master: Layout), the default and only allowed template of `fleet`. Renders the `FleetDashboard` view component. |
 | `src/Fleet.Web.Website/FleetDashboard` | `FleetDashboardService` reads the published Vehicle children; `FleetDashboardBuilder` turns them into cards, a summary and their display texts. Used by `FleetDashboardViewComponent` (the page) and `FleetVehiclesController` (live refresh). |
 | `Views/Shared/Components/FleetDashboard/Default.cshtml` | The summary and the list of cards, plus the page data as JSON. |
@@ -202,7 +212,8 @@ All view files live under `src/Fleet.Web.UI/`. The templates are created in the 
   - The display texts ("268 km", "7.2 kW, AC, full in 1 h 35 min") come formatted from the server, so the updated cards look exactly like the rendered ones. The card markup has a `data-field` for every value, and every part is always rendered (hidden when empty).
   - When cars are added or removed, a notice offers a reload, because their cards come from the server.
   - "Last update" and "Reported" show relative times ("5 minutes ago") that keep ticking; the absolute time is the tooltip. Without JavaScript the absolute time stays.
-  - The endpoint is output-cached for 60 seconds per Fleet page, and the cache is cleared as soon as a Fleet or Vehicle node is published or unpublished. A new snapshot therefore shows on the next poll, within about a minute. The cache is in memory per instance, so on a load-balanced site other instances catch up when their copy expires.
+  - The endpoint is for fleet staff only: 401 without a logged-in member, 403 for a member outside the group. When the session ends, polling stops and a notice asks to reload (and sign in again).
+  - Responses are not cached (`Cache-Control: no-store`). An output cache would serve a cached response before the access check runs; reading the in-memory published content cache is cheap enough. A new snapshot therefore shows on the next poll, within a minute.
 - **Motion:** all animations (count-up, battery bars, filter transitions, the charging pulse, map camera moves) are switched off for visitors who prefer reduced motion.
 - **Charging state:** the manufacturer's code made readable (`READY_FOR_CHARGING` → "Ready for charging"). Only `CHARGING` counts as charging.
 - **Times:** snapshots are stored in UTC and shown in `Fleet:Dashboard:TimeZone`.
@@ -226,7 +237,26 @@ Optional settings, under `Fleet:Dashboard` in appsettings:
 | `LowBatteryThresholdInPercent` | `20` | Below this a car counts as low |
 | `HighBatteryThresholdInPercent` | `50` | From this a car counts as high |
 
-> The page and `/api/fleet/vehicles` show exact locations. Before they go live, both will be limited to logged-in fleet staff (member login). Until then, run them only locally.
+### Fleet staff login
+
+The page and `/api/fleet/vehicles` show the exact locations of the cars, so only logged-in members of the member group **Wagenpark** (`Fleet:Access:MemberGroup`) see them. Members are created by an administrator in the backoffice (*Members*); there is no self-registration.
+
+| Part | Where |
+|---|---|
+| Member group **Wagenpark** | Created at startup when it does not exist (`FleetAccessInitializer`), because uSync does not sync member groups. |
+| Document type and template **Login** (`login`) | `Views/login.cshtml`: Umbraco's `UmbLoginController` (with antiforgery), and the message for a member without access. Synced by uSync. |
+| Sign out, "Signed in as" | `Views/Partials/Fleet/_MemberStatus.cshtml` and `_SignOut.cshtml` (`UmbLoginStatusController`), in the layout. |
+| Access check in code | `src/Fleet.Web.Website/FleetAccess/FleetAccessService.cs`: used by the endpoint (401/403) and by the dashboard, which shows `Restricted.cshtml` instead of data when public access is missing (and logs a warning). Without a configured group nobody gets access. |
+| Lockout | After 5 failed attempts (`Umbraco:CMS:Security:MemberPassword:MaxFailedAccessAttemptsBeforeLockout`) for 15 minutes (`MemberDefaultLockoutTimeInMinutes`; Umbraco's default is 30 days). An administrator can unlock a member in the backoffice. |
+| Forgotten password | No self-service reset (that needs e-mail): the login page asks to contact the fleet administrator, who sets a new password in the backoffice. |
+
+**Set up per environment** (content and public access are not in the repository):
+
+1. Create a page of type **Login** at the root, e.g. "Sign in", and publish it.
+2. On the Fleet page, choose *Public access* → *Group based protection*: group **Wagenpark**, login page and no-access page both "Sign in".
+3. Create the members in the backoffice and add them to the **Wagenpark** group.
+
+Public access shows the login page at the URL of the Fleet page; after signing in the visitor stays there. A member without the group sees the no-access message with a sign out button.
 
 ### Front-end build (`src/Fleet.Web.UI/Client`)
 

@@ -1,0 +1,14 @@
+@using global::Fleet.Web.Website.FleetAccess
+@model FleetAccessResult
+@* Shown instead of the dashboard to visitors outside the fleet staff; normally Umbraco public access keeps them away from the page. *@
+<section class="fleet-restricted" aria-labelledby="fleet-restricted-title">
+    <h2 id="fleet-restricted-title">Fleet staff only</h2>
+    @if (Model == FleetAccessResult.Forbidden)
+    {
+        <p>Your account has no access to the fleet dashboard. Ask the fleet administrator for access.</p>
+    }
+    else
+    {
+        <p>Sign in with your fleet staff account to see where the cars are.</p>
+    }
+</section>

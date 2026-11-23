@@ -37,7 +37,12 @@ const filters = data ? connectFilters({ vehicles: data.vehicles, map }) : null;
 
 const endpoint = getFleetEndpoint();
 if (data && endpoint) {
-  startLiveRefresh({ endpoint, onData: applyLiveData });
+  startLiveRefresh({
+    endpoint,
+    onData: applyLiveData,
+    // The session ended (or the account lost access): the data on screen is no longer kept up to date.
+    onAccessLost: () => showReloadNotice('You have been signed out, so the data is no longer updated. Reload to sign in again.'),
+  });
 }
 
 function applyLiveData(next: FleetData) {
@@ -64,13 +69,18 @@ function applyLiveData(next: FleetData) {
   filters?.setVehicles(next.vehicles);
 
   if (changes.vehicleSetChanged) {
-    showReloadNotice();
+    showReloadNotice('Cars were added to or removed from the fleet.');
   }
 }
 
-/** Cars were added or removed: their cards come from the server, so offer a reload instead of guessing the markup. */
-function showReloadNotice() {
-  if (document.querySelector('[data-fleet-reload-notice]')) {
+/**
+ * A notice with a Reload button. Used when cars were added or removed (their cards come from the server, so a
+ * reload instead of guessing the markup), and when the live refresh lost access.
+ */
+function showReloadNotice(message: string) {
+  const existing = document.querySelector('[data-fleet-reload-notice] span');
+  if (existing) {
+    existing.textContent = message;
     return;
   }
 
@@ -80,7 +90,7 @@ function showReloadNotice() {
   notice.dataset.fleetReloadNotice = '';
 
   const text = document.createElement('span');
-  text.textContent = 'Cars were added to or removed from the fleet.';
+  text.textContent = message;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'fleet-notice__button';

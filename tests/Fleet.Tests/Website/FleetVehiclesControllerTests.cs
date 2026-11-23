@@ -1,13 +1,11 @@
+using Fleet.Web.Website.FleetAccess;
 using Fleet.Web.Website.FleetDashboard;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Options;
 using Moq;
-using Umbraco.Cms.Core.Events;
-using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
-using Umbraco.Cms.Core.Notifications;
 using Umbraco.Cms.Core.PublishedCache;
+using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Core.Services.Navigation;
 
 namespace Fleet.Tests.Website;
@@ -15,6 +13,7 @@ namespace Fleet.Tests.Website;
 public class FleetVehiclesControllerTests
 {
     private Mock<IPublishedContentCache> _contentCache = null!;
+    private Mock<IMemberManager> _memberManager = null!;
     private FleetVehiclesController _controller = null!;
 
     [SetUp]
@@ -26,7 +25,36 @@ public class FleetVehiclesControllerTests
             _contentCache.Object,
             Mock.Of<IDocumentNavigationQueryService>(),
             Mock.Of<IPublishedContentStatusFilteringService>());
-        _controller = new FleetVehiclesController(service);
+
+        // Logged in as fleet staff, unless a test says otherwise.
+        _memberManager = new Mock<IMemberManager>();
+        _memberManager.Setup(m => m.IsLoggedIn()).Returns(true);
+        _memberManager.Setup(m => m.IsMemberAuthorizedAsync(null, It.IsAny<IEnumerable<string>>(), null)).ReturnsAsync(true);
+        var access = new FleetAccessService(_memberManager.Object, Options.Create(new FleetAccessOptions()));
+
+        _controller = new FleetVehiclesController(service, access);
+    }
+
+    [Test]
+    public async Task Get_Anonymous_ReturnsUnauthorizedWithoutReadingContent()
+    {
+        _memberManager.Setup(m => m.IsLoggedIn()).Returns(false);
+
+        var result = await _controller.Get(Guid.NewGuid());
+
+        Assert.That(result, Is.InstanceOf<StatusCodeResult>().With.Property(nameof(StatusCodeResult.StatusCode)).EqualTo(401));
+        _contentCache.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task Get_MemberOutsideFleetStaff_ReturnsForbiddenWithoutReadingContent()
+    {
+        _memberManager.Setup(m => m.IsMemberAuthorizedAsync(null, It.IsAny<IEnumerable<string>>(), null)).ReturnsAsync(false);
+
+        var result = await _controller.Get(Guid.NewGuid());
+
+        Assert.That(result, Is.InstanceOf<StatusCodeResult>().With.Property(nameof(StatusCodeResult.StatusCode)).EqualTo(403));
+        _contentCache.VerifyNoOtherCalls();
     }
 
     [Test]
@@ -55,27 +83,20 @@ public class FleetVehiclesControllerTests
     }
 
     [Test]
-    public void Get_IsOutputCachedPerFleet()
+    public void Get_IsNeverCached()
     {
-        var attribute = typeof(FleetVehiclesController).GetMethod(nameof(FleetVehiclesController.Get))!
-            .GetCustomAttributes(typeof(OutputCacheAttribute), inherit: false).Cast<OutputCacheAttribute>().Single();
+        var method = typeof(FleetVehiclesController).GetMethod(nameof(FleetVehiclesController.Get))!;
+        var responseCache = method.GetCustomAttributes(typeof(ResponseCacheAttribute), inherit: false).Cast<ResponseCacheAttribute>().Single();
 
-        Assert.That(attribute.PolicyName, Is.EqualTo(FleetOutputCache.PolicyName));
-        Assert.That(FleetVehiclesController.GetUrl(Guid.Parse("8543b123-3a31-4ba3-b874-99266994dc00")),
+        Assert.That(responseCache.NoStore, Is.True, "personal data: no browser or proxy cache");
+        Assert.That(
+            method.GetCustomAttributes(inherit: false).Select(a => a.GetType().Name),
+            Has.None.EqualTo("OutputCacheAttribute"),
+            "an output cache would serve a cached response before the access check runs");
+    }
+
+    [Test]
+    public void GetUrl_PointsToTheEndpoint()
+        => Assert.That(FleetVehiclesController.GetUrl(Guid.Parse("8543b123-3a31-4ba3-b874-99266994dc00")),
             Is.EqualTo("/api/fleet/vehicles?fleet=8543b123-3a31-4ba3-b874-99266994dc00"));
-    }
-
-    [TestCase("vehicle", true)]
-    [TestCase("fleet", true)]
-    [TestCase("contentPage", false)]
-    public async Task EvictionHandler_EvictsOnlyForFleetContent(string contentTypeAlias, bool expected)
-    {
-        var store = new Mock<IOutputCacheStore>();
-        var content = Mock.Of<IContent>(c => c.ContentType == Mock.Of<ISimpleContentType>(t => t.Alias == contentTypeAlias));
-
-        await new FleetOutputCacheEvictionHandler(store.Object)
-            .HandleAsync(new ContentPublishedNotification(content, new EventMessages()), CancellationToken.None);
-
-        store.Verify(s => s.EvictByTagAsync(FleetOutputCache.Tag, It.IsAny<CancellationToken>()), expected ? Times.Once() : Times.Never());
-    }
 }
